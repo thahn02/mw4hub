@@ -1,6 +1,13 @@
 {
   "_about": "What changed, newest first. The daily refresh adds one entry per run (see tools/DAILY-LOADOUTS.md), even when nothing changed, so the home page can show when the site was last checked. area is one of Loadouts, Warzone, Rules, Maps, Site. Keep each line short and plain. Keep the newest 30 entries.",
   "entries": [
+    { "date": "2026-11-30", "items": [
+      { "area": "Warzone", "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg updated its list on Nov 29; warzoneloadout.games has not changed since Nov 25." },
+      { "area": "Warzone", "text": "Warlord: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 25. The wzstats.gg build stays." },
+      { "area": "Warzone", "text": "The Sang 9mm is off the Warzone page for now: warzoneloadout.games still lists it but has not shown a build for it since Nov 25. It returns when a build is shown again." },
+      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube and TikTok could not be read today, so the Nov 17 pro class video was not re-checked, and no newer pro video or post was found. thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1." },
+      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
+    ] },
     { "date": "2026-11-28", "items": [
       { "area": "Warzone", "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg last updated its list on Nov 27; warzoneloadout.games has not changed since Nov 25." },
       { "area": "Warzone", "text": "Astaroth .57: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 23. The wzstats.gg build stays." },
