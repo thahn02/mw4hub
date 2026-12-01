@@ -65,43 +65,49 @@ const server = http.createServer((req, res) => {
 
 	await go('ranked-loadouts/');
 	// Loadout screen: a list on the left, the picked loadout on the right as slot tiles.
+	// The Loadouts tab carries the number of current classes. When every class has aged out (no source has shown it in use
+	// inside the cut-off) the page says so instead of drawing an empty class screen, and the class checks below are skipped.
+	const hasClasses = (await page.locator('[data-seg] [data-tab=loadouts] span').innerText()).trim() !== '0';
 	const views = await page.locator('.ld-view').count();
-	expect(views > 0 && await page.locator('.ld-view:visible').count() === 1, 'loadout screen shows one loadout at a time');
-	expect(await page.locator('[data-ld-list=gun] .ld-item').count() + await page.locator('[data-ld-list=role] .ld-item').count() === views, 'every list entry has a loadout view');
-	expect(await page.locator('.ld-view:visible .ld-att').count() === 5 && await page.locator('.ld-view:visible .ld-stack .ld-slot').count() === 7 && await page.locator('.ld-view:visible .ld-perk').count() === 3 && await page.locator('.ld-view:visible .ld-pi').count() === 3,
-		'a loadout shows five attachments, the seven slots (primary, secondary, melee, tactical, lethal, field upgrade, perks) and three perk write-ups');
-	await page.waitForFunction(() => { const i = document.querySelector('.ld-view:not([hidden]) .ld-primary .gun-pic img'); return i && i.complete && i.naturalWidth > 0; });
-	expect(await page.locator('.ld-view:visible .ld-stack .gun-pic:visible').count() === 3 && await page.locator('.ld-view:visible .ld-hero .gun-pic:visible').count() === 1, 'primary, secondary and melee are pictured, plus the large weapon picture');
-	expect(await page.$$eval('.gun-pic img', (is) => is.every((i) => /^https:\/\/imgs\.callofduty\.com\//.test(i.src) && i.alt && i.referrerPolicy === 'no-referrer')), 'weapon pictures come from the official source and are labelled');
-	expect(await page.locator('.ld-view:visible .ld-primary .ld-pips i.on').count() === 5 && await page.locator('.ld-view:visible .ld-secondary .ld-pips i.on').count() === 0, 'attachment pips: five on the primary, none on the sidearm');
-	expect(await page.locator('.ld-view .cls-legal').count() === views && await page.locator('.ld-view .chip-ok').count() === views * 2, 'every loadout shows Ranked and CMG legal');
-	expect(await page.locator('.lo-stale').count() === 0, 'loadouts are not flagged stale on a fresh build');
-	const second = page.locator('[data-ld-list=gun] .ld-item').nth(1);
-	const secondId = await second.getAttribute('data-ld-open');
-	await second.click();
-	expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === secondId && page.url().endsWith('#' + secondId), 'picking a loadout opens it and puts it in the address');
-	const tiles = await page.$$eval('.ld-view:not([hidden]) .ld-slot, .ld-view:not([hidden]) .ld-att', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1 || !(t.querySelector('.ld-n, .ld-perk b') || {}).textContent).length);
-	expect(tiles === 0, 'no slot is empty or overflowing');
-	await shot('loadouts-gun', true);
-	await page.click('[data-ld-group=role]');
-	expect(await page.locator('[data-ld-list=role]').isVisible() && !(await page.locator('[data-ld-list=gun]').isVisible()) && await page.locator('[data-ld-list=role] .ld-group').count() === 4, 'by role lists four roles');
-	expect((await page.locator('.ld-view:visible').getAttribute('data-ld-view')).startsWith('r-') && await page.locator('.ld-view:visible .role-badge').count() === 1, 'by role opens a role class');
-	expect(await page.locator('.ld-view:visible .lo-copy').getAttribute('data-copy').then((t) => /Perk 1: /.test(t) && /Tactical: /.test(t)), 'copy text carries the whole class');
-	await page.locator('[data-ld-list=role] .ld-item').first().focus();
-	await page.keyboard.press('ArrowDown');
-	expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === await page.locator('[data-ld-list=role] .ld-item').nth(1).getAttribute('data-ld-open'), 'arrow keys move through the list');
-	await shot('loadouts-role', true);
-	await page.click('[data-ld-group=gun]');
-	expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === secondId, 'switching back to by gun returns to the loadout that was open');
-	await page.click('.ld-view:visible .ld-runby [data-ld-open]');
-	expect((await page.locator('.ld-view:visible').getAttribute('data-ld-view')).startsWith('r-'), 'Run by chip opens that role class');
-	const deep = await page.locator('[data-ld-list=role] .ld-item').last().getAttribute('data-ld-open');
-	await page.goto(base + 'ranked-loadouts/#' + deep, { waitUntil: 'networkidle' });
-	expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === deep && await page.locator('.ld-item.is-on:visible').count() === 1, 'a link to one loadout opens it');
+	if (!hasClasses) expect(views === 0 && await page.locator('.lo-none').isVisible() && await page.locator('.ld').count() === 0, 'no current classes: the page says so and shows no class screen');
+	else {
+		expect(views > 0 && await page.locator('.ld-view:visible').count() === 1, 'loadout screen shows one loadout at a time');
+		expect(await page.locator('[data-ld-list=gun] .ld-item').count() + await page.locator('[data-ld-list=role] .ld-item').count() === views, 'every list entry has a loadout view');
+		expect(await page.locator('.ld-view:visible .ld-att').count() === 5 && await page.locator('.ld-view:visible .ld-stack .ld-slot').count() === 7 && await page.locator('.ld-view:visible .ld-perk').count() === 3 && await page.locator('.ld-view:visible .ld-pi').count() === 3,
+			'a loadout shows five attachments, the seven slots (primary, secondary, melee, tactical, lethal, field upgrade, perks) and three perk write-ups');
+		await page.waitForFunction(() => { const i = document.querySelector('.ld-view:not([hidden]) .ld-primary .gun-pic img'); return i && i.complete && i.naturalWidth > 0; });
+		expect(await page.locator('.ld-view:visible .ld-stack .gun-pic:visible').count() === 3 && await page.locator('.ld-view:visible .ld-hero .gun-pic:visible').count() === 1, 'primary, secondary and melee are pictured, plus the large weapon picture');
+		expect(await page.$$eval('.gun-pic img', (is) => is.every((i) => /^https:\/\/imgs\.callofduty\.com\//.test(i.src) && i.alt && i.referrerPolicy === 'no-referrer')), 'weapon pictures come from the official source and are labelled');
+		expect(await page.locator('.ld-view:visible .ld-primary .ld-pips i.on').count() === 5 && await page.locator('.ld-view:visible .ld-secondary .ld-pips i.on').count() === 0, 'attachment pips: five on the primary, none on the sidearm');
+		expect(await page.locator('.ld-view .cls-legal').count() === views && await page.locator('.ld-view .chip-ok').count() === views * 2, 'every loadout shows Ranked and CMG legal');
+		expect(await page.locator('.lo-stale').count() === 0, 'loadouts are not flagged stale on a fresh build');
+		const second = page.locator('[data-ld-list=gun] .ld-item').nth(1);
+		const secondId = await second.getAttribute('data-ld-open');
+		await second.click();
+		expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === secondId && page.url().endsWith('#' + secondId), 'picking a loadout opens it and puts it in the address');
+		const tiles = await page.$$eval('.ld-view:not([hidden]) .ld-slot, .ld-view:not([hidden]) .ld-att', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1 || !(t.querySelector('.ld-n, .ld-perk b') || {}).textContent).length);
+		expect(tiles === 0, 'no slot is empty or overflowing');
+		await shot('loadouts-gun', true);
+		await page.click('[data-ld-group=role]');
+		expect(await page.locator('[data-ld-list=role]').isVisible() && !(await page.locator('[data-ld-list=gun]').isVisible()) && await page.locator('[data-ld-list=role] .ld-group').count() === 4, 'by role lists four roles');
+		expect((await page.locator('.ld-view:visible').getAttribute('data-ld-view')).startsWith('r-') && await page.locator('.ld-view:visible .role-badge').count() === 1, 'by role opens a role class');
+		expect(await page.locator('.ld-view:visible .lo-copy').getAttribute('data-copy').then((t) => /Perk 1: /.test(t) && /Tactical: /.test(t)), 'copy text carries the whole class');
+		await page.locator('[data-ld-list=role] .ld-item').first().focus();
+		await page.keyboard.press('ArrowDown');
+		expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === await page.locator('[data-ld-list=role] .ld-item').nth(1).getAttribute('data-ld-open'), 'arrow keys move through the list');
+		await shot('loadouts-role', true);
+		await page.click('[data-ld-group=gun]');
+		expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === secondId, 'switching back to by gun returns to the loadout that was open');
+		await page.click('.ld-view:visible .ld-runby [data-ld-open]');
+		expect((await page.locator('.ld-view:visible').getAttribute('data-ld-view')).startsWith('r-'), 'Run by chip opens that role class');
+		const deep = await page.locator('[data-ld-list=role] .ld-item').last().getAttribute('data-ld-open');
+		await page.goto(base + 'ranked-loadouts/#' + deep, { waitUntil: 'networkidle' });
+		expect(await page.locator('.ld-view:visible').getAttribute('data-ld-view') === deep && await page.locator('.ld-item.is-on:visible').count() === 1, 'a link to one loadout opens it');
+	}
 	await page.click('[data-seg] [data-tab=rules]');
 	expect(await page.locator('[data-panel=rules] .rl-row').count() > 20 && await page.locator('.rl-card').count() === 2 && !(await page.locator('.ld').isVisible()), 'rules panel: gun check and both rule sets');
 	await page.click('[data-seg] [data-tab=loadouts]');
-	expect(await page.locator('.ld-view:visible').count() === 1, 'back to the loadout screen');
+	expect(await page.locator('.ld-view:visible').count() === (hasClasses ? 1 : 0), 'back to the loadout screen');
 	// Detailed callouts: on-map switch (All, Main, Off), rename from the map, and older team lists get the new names.
 	if (maps.some((m) => m.slug === 'lotus')) {
 		const cc = await browser.newContext({ viewport: { width: 1360, height: 900 } });
@@ -151,7 +157,7 @@ const server = http.createServer((req, res) => {
 		const names = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 		for (let i = 0; i < 4; i++) await sp.fill('[data-sq-n="' + i + '"]', names[i]);
 		await sp.waitForFunction(() => document.querySelectorAll('.sq-card').length === 4);
-		expect(await sp.locator('.sq-card .sq-guns a').count() >= 4 && await sp.locator('.sq-card .sq-jobs li').count() >= 8, 'squad: each player card has a class and jobs');
+		expect((!hasClasses || await sp.locator('.sq-card .sq-guns a').count() >= 4) && await sp.locator('.sq-card .sq-jobs li').count() >= 8, 'squad: each player card has a class and jobs');
 		await sp.locator('.sq-card').first().locator('[data-sq-mode=snd]').click();
 		expect(await sp.locator('.sq-card').first().locator('[data-sq-mode=snd].is-on').count() === 1, 'squad: mode tabs switch the jobs');
 		await sp.selectOption('[data-sq-r="0"]', 'entry');
@@ -172,7 +178,7 @@ const server = http.createServer((req, res) => {
 		await sp.click('[data-mt-map="' + other.slug + '"]');
 		await sp.click('[data-mt-mode="' + other.modes[1] + '"]');
 		expect(sp.url().includes('map=' + other.slug) && sp.url().includes('mode=' + other.modes[1]) && (await sp.locator('.mt-plan h3').innerText()).startsWith(other.name), 'match night: map and mode switch and are kept in the address');
-		expect(await sp.locator('.mt-role .mt-class').count() === 4, 'match night links each role to its class');
+		expect(await sp.locator('.mt-role .mt-class').count() === (hasClasses ? 4 : 0), 'match night links each role to its class');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'match.png'), fullPage: true });
 		await sp.goto(base, { waitUntil: 'networkidle' });
 		expect(await sp.locator('.continue').isVisible() && (await sp.locator('.continue b').innerText()).includes(maps[1].name), 'home offers the map used last');
@@ -206,7 +212,7 @@ const server = http.createServer((req, res) => {
 		const bp = await bare.newPage();
 		await bp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
 		await bp.waitForFunction(() => document.querySelectorAll('.ld-view:not([hidden]) .gun-pic.is-missing').length === 4).catch(() => {});
-		expect(await bp.locator('.ld-view:visible .gun-pic:visible').count() === 0 && (await bp.locator('.ld-view:visible .ld-primary .ld-n').innerText()).trim().length > 0, 'loadouts still read without the weapon pictures');
+		if (hasClasses) expect(await bp.locator('.ld-view:visible .gun-pic:visible').count() === 0 && (await bp.locator('.ld-view:visible .ld-primary .ld-n').innerText()).trim().length > 0, 'loadouts still read without the weapon pictures');
 		await bare.close();
 	}
 	// If the daily refresh stops, old loadouts are hidden rather than shown as current.
@@ -216,8 +222,8 @@ const server = http.createServer((req, res) => {
 		await lp.clock.install({ time: new Date(Date.now() + 40 * 86400000) });
 		await lp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
 		expect(await lp.locator('.lo-stale').count() === 1 && await lp.locator('.ld-view:visible').count() === 0 && !(await lp.locator('.ld').isVisible()), 'stale loadouts are hidden');
-		await lp.click('.lo-stale button');
-		expect(await lp.locator('.ld-view:visible').count() === 1, 'stale loadouts can be shown on request');
+		if (hasClasses) { await lp.click('.lo-stale button');
+			expect(await lp.locator('.ld-view:visible').count() === 1, 'stale loadouts can be shown on request'); }
 		await lp.goto(base + 'warzone/', { waitUntil: 'networkidle' });
 		expect(await lp.locator('.lo-stale').count() === 1, 'stale Warzone builds are flagged');
 		await late.close();
@@ -393,9 +399,9 @@ const server = http.createServer((req, res) => {
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-planner.png') });
 	await mp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
 	if (await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('loadout screen is wider than a phone');
-	await mp.locator('[data-ld-list=gun] .ld-item').last().scrollIntoViewIfNeeded();
+	if (hasClasses) { await mp.locator('[data-ld-list=gun] .ld-item').last().scrollIntoViewIfNeeded();
 	await mp.locator('[data-ld-list=gun] .ld-item').last().tap();
-	if (await mp.locator('.ld-view:visible').getAttribute('data-ld-view') !== await mp.locator('[data-ld-list=gun] .ld-item').last().getAttribute('data-ld-open')) problems.push('loadout list does not work on a phone');
+	if (await mp.locator('.ld-view:visible').getAttribute('data-ld-view') !== await mp.locator('[data-ld-list=gun] .ld-item').last().getAttribute('data-ld-open')) problems.push('loadout list does not work on a phone'); }
 	if (await mp.$$eval('.ld-view:not([hidden]) .ld-slot, .ld-view:not([hidden]) .ld-att', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1).length)) problems.push('a slot overflows on a phone');
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-loadouts.png'), fullPage: true });
 	await browser.close(); server.close();
