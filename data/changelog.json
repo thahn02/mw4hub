@@ -1,6 +1,13 @@
 {
   "_about": "What changed, newest first. The daily refresh adds one entry per run (see tools/DAILY-LOADOUTS.md), even when nothing changed, so the home page can show when the site was last checked. area is one of Loadouts, Warzone, Rules, Maps, Site. Keep each line short and plain. Keep the newest 30 entries.",
   "entries": [
+    { "date": "2026-12-02", "items": [
+      { "area": "Warzone", "text": "Re-checked. No weapon changed tier and no build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages; warzoneloadout.games has not changed since Nov 25." },
+      { "area": "Warzone", "text": "The second page of the warzoneloadout.games list could not be opened again today, so the Mojave .357 was not re-checked and comes off the page after Dec 3 unless it can be read. That site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as last read on Nov 30. The update date on the wzstats.gg front page could not be read either, so its builds keep their Nov 30 source date." },
+      { "area": "Warzone", "text": "Season 1 Reloaded goes live today at 9 AM Pacific, after this check. It adds the JAK 12 shotgun and the ZLR Talonhawk melee weapon. Neither tier site had changed its list yet; tomorrow's refresh picks up whatever moves." },
+      { "area": "Loadouts", "text": "The pro classes are off the page for now. They were last confirmed on Nov 17, which is more than 14 days ago, and no newer video or post naming pro builds was found today. The Nov 17 video could be read and is unchanged; TikTok and the other YouTube videos tried could not be read, and thecodlocker.com has nothing newer than October. The CDL Kickoff Classic starts Dec 4, so new pro classes should follow." },
+      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
+    ] },
     { "date": "2026-12-01", "items": [
       { "area": "Warzone", "text": "APOC-338: wzstats.gg changed its build. It now uses the Locus PX3 Canted optic and adds the Bruen Renegade Grip underbarrel, dropping the stock. warzoneloadout.games has its own build, so the APOC-338 now shows two builds." },
       { "area": "Warzone", "text": "Type 73, Oris 8.6 and MAR-9 moved up from C to B tier: wzstats.gg now lists all three in its A tier. warzoneloadout.games still has the Type 73 and Oris 8.6 in D and the MAR-9 in C." },
