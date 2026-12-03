@@ -1,6 +1,14 @@
 {
   "_about": "What changed, newest first. The daily refresh adds one entry per run (see tools/DAILY-LOADOUTS.md), even when nothing changed, so the home page can show when the site was last checked. area is one of Loadouts, Warzone, Rules, Maps, Site. Keep each line short and plain. Keep the newest 30 entries.",
   "entries": [
+    { "date": "2026-12-03", "items": [
+      { "area": "Warzone", "text": "First tier lists since Season 1 Reloaded. Axion, CSG-35 and VEL 46 moved up from A to S tier. Cronen Osprey and ISO Nightshade dropped from S to A. Hyeon Burst, Cronen Squall and FiNN LMG dropped from A to B. wzstats.gg now has Axion and CSG-35 in its META group and moved the Osprey and Nightshade down to A; warzoneloadout.games reshuffled its whole list." },
+      { "area": "Warzone", "text": "Axion: warzoneloadout.games changed its build. It now runs the FSS Fireline Grip underbarrel and a 100 Round Drum in place of the 40 Round Mag and TA Harrow Stock." },
+      { "area": "Warzone", "text": "PPSh-41: warzoneloadout.games changed its build. It now runs the Hanbit RDR-Tiger 50 barrel and a 53 Round Mag in place of the TT Banseok-24N barrel and Mire-50 Tac Grip." },
+      { "area": "Warzone", "text": "No other build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages (list updated Dec 2), and the full warzoneloadout.games list was read, including the last five weapons that could not be opened for three days, so the Mojave .357 is re-checked and stays on the page. The JAK 12 shotgun added in Season 1 Reloaded is not on either tier list yet." },
+      { "area": "Loadouts", "text": "The pro classes stay off the page. They were last confirmed on Nov 17 and no newer video or post naming pro builds was found today. The Nov 17 video is unchanged, thecodlocker.com has nothing newer than October, and TikTok could not be read. The Call of Duty League season starts Dec 4 with the Kickoff Classic, so new pro classes should follow." },
+      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. The CDL Competitive Settings page could not be opened today; no report of a version newer than 1.0 was found, and no new pro agreements." }
+    ] },
     { "date": "2026-12-02", "items": [
       { "area": "Warzone", "text": "Re-checked. No weapon changed tier and no build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages; warzoneloadout.games has not changed since Nov 25." },
       { "area": "Warzone", "text": "The second page of the warzoneloadout.games list could not be opened again today, so the Mojave .357 was not re-checked and comes off the page after Dec 3 unless it can be read. That site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as last read on Nov 30. The update date on the wzstats.gg front page could not be read either, so its builds keep their Nov 30 source date." },
