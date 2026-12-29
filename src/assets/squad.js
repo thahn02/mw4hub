@@ -122,7 +122,7 @@
 		var findMap = function (slug) { return D.maps.filter(function (m) { return m.slug === slug; })[0]; };
 		// Whatever was open most recently, on the board or in the planner.
 		var recent = (lastU.t || 0) > (savedM.t || 0) ? { map: lastU.slug, mode: lastU.mode } : savedM;
-		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0, open: '', block: false, side: 'enemy', at: {} };
+		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0, open: '', block: false, side: 'enemy', at: {}, cover: {} };
 		var ASPECT = 1.28;
 		var planUrl = function (brief) { return root + 'maps/' + st.map.slug + '/?mode=' + st.mode + (brief ? '&view=brief' : ''); };
 		var stepsFor = function (m, mode) {
@@ -168,15 +168,31 @@
 			});
 			return '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true">' + svg + '</svg>' + tags;
 		};
-		// ---------- blocking spawns: drag your four players, see which enemy spawns close and which stay open ----------
-		// A player closes a spawn zone when close enough (measured in pro games); farther out it only gets less likely.
+		// ---------- blocking spawns: cover enemy spawns with your players (or by tapping them) and see where they go next ----------
+		// A player close to a zone makes it very unlikely, never impossible (used 0.2% of the time in pro games), so nothing
+		// is ever called blocked and there is always a next spawn.
 		var blocking = function () { return st.block && st.mode === 'hp' && !!st.map.block; };
 		var gap = function (p, z) { return Math.hypot(p.x - z.x, p.y - z.y); };
+		var hillId = function (m, step) { return m.slug + step.key + st.side; };
+		// Every spawn we know of for this hill. usual: seen for this team on this hill. rare: seen here, but for the other team
+		// or with the hill empty. backup: only seen while another hill was live, or a starting spawn.
 		var blockZones = function (m, step) {
-			var col = st.side === 'enemy' ? 4 : 3, all = (m.block.all[step.key] || []).map(function (z) { return { x: z[0], y: z[1], r: z[2], n: z[col] }; }), sum = all.reduce(function (s, z) { return s + z.n; }, 0);
-			var use = all.filter(function (z) { return z.n && z.n / sum >= 0.07; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 7);
-			use.sum = sum;
-			return use;
+			var col = st.side === 'enemy' ? 4 : 3, oth = col === 4 ? 3 : 4, sum = 0, out = [];
+			(m.block.all[step.key] || []).forEach(function (z) { sum += z[col]; });
+			(m.block.all[step.key] || []).forEach(function (z) {
+				var usual = z[col] > 1 || (z[col] && z[col] / sum >= 0.07);
+				out.push({ x: z[0], y: z[1], r: z[2], n: z[col], kind: usual ? 'usual' : 'rare', w: z[col] + 0.3 * z[5] + 0.1 * z[oth], seen: z[3] + z[4] + z[5] });
+			});
+			var more = [];
+			Object.keys(m.block.all).forEach(function (k) { if (k !== step.key) m.block.all[k].forEach(function (z) { more.push({ x: z[0], y: z[1], r: z[2], n: z[3] + z[4] + z[5] }); }); });
+			m.spawns.forEach(function (p) { more.push({ x: p.x, y: p.y, r: 0.05, n: 3 }); });
+			more.sort(function (a, b) { return b.n - a.n; }).forEach(function (z) {
+				if (z.n < 3 || out.some(function (o) { return gap(o, z) < 0.075; })) return;
+				out.push({ x: z.x, y: z.y, r: z.r, n: 0, kind: 'backup', w: Math.min(0.25, 0.02 * z.n) });
+			});
+			out.forEach(function (z, i) { z.i = i; });
+			out.sum = sum;
+			return out;
 		};
 		var place = function (m, p) {
 			var best = null, d = 0.17;
@@ -187,45 +203,54 @@
 		};
 		// Where the players start: the Second SMG on the hill, two beside it, and the Main AR on the enemy's closest regular spawn.
 		var spots = function (m, step) {
-			var id = m.slug + step.key + st.side;
+			var id = hillId(m, step);
 			if (st.at[id]) return st.at[id];
-			var zs = blockZones(m, step), hill = { x: step.x, y: step.y }, near = zs.filter(function (z) { return z.n / zs.sum >= 0.12 && gap(z, hill) > m.block.range[0]; }).sort(function (a, b) { return gap(a, hill) - gap(b, hill); })[0] || zs[0] || hill;
+			var zs = blockZones(m, step), hill = { x: step.x, y: step.y }, near = zs.filter(function (z) { return z.kind === 'usual' && z.n / zs.sum >= 0.12 && gap(z, hill) > m.block.range[0]; }).sort(function (a, b) { return gap(a, hill) - gap(b, hill); })[0] || zs[0] || hill;
 			var a = m.area, fit = function (p) { return { x: Math.max(a[0] + 0.03, Math.min(a[2] - 0.03, p.x)), y: Math.max(a[1] + 0.03, Math.min(a[3] - 0.03, p.y)) }; };
 			return (st.at[id] = { ar: fit(near), flex: fit({ x: hill.x - 0.07, y: hill.y + 0.05 }), entry: fit({ x: hill.x + 0.07, y: hill.y + 0.05 }), sub: fit({ x: hill.x, y: hill.y - 0.055 }) });
 		};
 		var readBlock = function (m, step) {
-			var at4 = spots(m, step), R = m.block.range, rate = m.block.rate, zs = blockZones(m, step);
+			var at4 = spots(m, step), R = m.block.range, rate = m.block.rate, zs = blockZones(m, step), cov = st.cover[hillId(m, step)] || {};
+			// Chance of use against distance, as a line through the measured bands.
+			var line = [[0, 0], [R[0] * 0.6, rate[0]], [(R[0] + R[1]) / 2, rate[1]], [(R[1] + R[2]) / 2, rate[2]], [R[2] * 1.25, rate[3]]];
+			var use = function (d) { for (var i = 1; i < line.length; i++) if (d < line[i][0]) return line[i - 1][1] + (line[i][1] - line[i - 1][1]) * (d - line[i - 1][0]) / (line[i][0] - line[i - 1][0]); return rate[3]; };
 			zs.forEach(function (z) {
 				z.d = Math.min.apply(null, D.roles.map(function (r) { return gap(at4[r.key], z); }));
-				z.shut = z.d < R[0];
-				z.score = z.shut ? 0 : z.n * rate[z.d < R[1] ? 1 : z.d < R[2] ? 2 : 3];
+				z.tapped = !!cov[z.i];
+				z.shut = z.tapped || z.d < R[0];
+				z.score = z.w * use(z.d);
 			});
-			var open = zs.filter(function (z) { return !z.shut; }).sort(function (a, b) { return b.score - a.score; });
-			return { zones: zs, open: open, shut: zs.filter(function (z) { return z.shut; }) };
+			// Uncovered spawns first. If every one is covered, the one your players are farthest from.
+			zs.rank = zs.slice().sort(function (a, b) { return (a.shut - b.shut) || (a.shut ? (a.tapped - b.tapped) || b.d - a.d : b.score - a.score); });
+			return zs;
 		};
 		var blockPanel = function (m, step) {
-			var tips = (m.block.tips[step.key] || []).concat(m.block.tips.all || []);
+			var tips = (m.block.tips[step.key] || []).concat(m.block.tips.all || [], m.block.general);
 			return '<div class="bk"><div class="seg" role="tablist" aria-label="Who has the hill">' + [['enemy', 'We hold it'], ['own', 'They hold it']].map(function (x) { return '<button type="button" role="tab" data-bk-side="' + x[0] + '" class="' + (st.side === x[0] ? 'is-on' : '') + '" aria-selected="' + (st.side === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-				'<div class="bk-out" data-bk-out aria-live="polite"></div><p class="bk-hint">Drag your players. Each one closes the enemy spawns whose middle is inside their ring. Your Main AR starts on the closest spawn they use often. <button type="button" class="bk-link" data-bk-reset>Reset</button></p>' +
-				(tips.length ? '<div class="bk-tips"><h4>What coaches and casters say</h4><ul>' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '') +
-				'<p class="bk-src">An estimate from pro matches, not a guarantee. <a href="' + esc(m.zones.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.zones.src.label) + '</a></p></div>';
+				'<div class="bk-out" data-bk-out aria-live="polite"></div><div class="bk-acts"><button type="button" class="btn btn-sm" data-bk-all>Cover all usual spawns</button><button type="button" class="btn btn-sm btn-ghost" data-bk-reset>Reset</button></div>' +
+				'<p class="bk-hint">Drag your players, or tap a spawn to cover it. A covered spawn is unlikely, not impossible: pros still used one 0.2% of the time.</p>' +
+				'<div class="bk-tips"><h4>What coaches and casters say</h4><ul>' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
+				'<p class="bk-src">The order is our estimate from pro matches, not a guarantee. <a href="' + esc(m.zones.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.zones.src.label) + '</a></p></div>';
 		};
 		var drawBlock = function (keepDots) {
-			var m = st.map, step = stepsFor(m, 'hp')[st.step], at4 = spots(m, step), b = readBlock(m, step), box = bd.querySelector('[data-bk-map]'), squad = readSquad();
+			var m = st.map, step = stepsFor(m, 'hp')[st.step], at4 = spots(m, step), zs = readBlock(m, step), top = zs.rank.slice(0, 3), box = bd.querySelector('[data-bk-map]'), squad = readSquad();
 			if (!keepDots) box.innerHTML = '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true"></svg><div data-bk-tags></div>' + D.roles.map(function (r) {
 				var n = playersFor(squad, r.key).map(function (p) { return p.n; }).join(' & ');
 				return '<button type="button" class="bk-dot" data-bk-dot="' + esc(r.key) + '" style="--role:' + esc(r.color) + '" aria-label="' + esc((n ? n + ', ' : '') + r.name + '. Drag, or use the arrow keys.') + '">' + esc(r.short) + '</button>';
 			}).join('');
 			D.roles.forEach(function (r) { var e = box.querySelector('[data-bk-dot="' + r.key + '"]'), p = at4[r.key]; e.style.left = (p.x * 100).toFixed(2) + '%'; e.style.top = (p.y * 100).toFixed(2) + '%'; });
 			var k = function (v) { return (v * 1000).toFixed(0); };
+			// Backups only appear once they are in the next three, or once tapped.
+			var shown = zs.filter(function (z) { return z.kind !== 'backup' || z.tapped || top.indexOf(z) >= 0; });
 			box.querySelector('svg').innerHTML = D.roles.map(function (r) { var p = at4[r.key]; return '<circle class="bk-ring" cx="' + k(p.x) + '" cy="' + k(p.y) + '" r="' + k(m.block.range[0]) + '" style="--sp:' + esc(r.color) + '"/>'; }).join('') +
-				b.zones.map(function (z) { return '<circle class="' + (z.shut ? 'is-shut' : 'is-b') + (z === b.open[0] ? ' is-top' : '') + '" cx="' + k(z.x) + '" cy="' + k(z.y) + '" r="' + k(z.r) + '"/>'; }).join('');
-			box.querySelector('[data-bk-tags]').innerHTML = b.open.slice(0, 2).map(function (z, i) { return '<span class="bd-sp is-b" style="' + at({ x: Math.max(m.area[0] + 0.07, Math.min(m.area[2] - 0.07, z.x)), y: Math.max(m.area[1] + 0.03, Math.min(m.area[3] - 0.03, z.y)) }) + '">' + (i ? 'Next' : 'Likely') + '</span>'; }).join('') + b.shut.map(function (z) { var under = D.roles.some(function (r) { return Math.abs(at4[r.key].x - z.x) < 0.09 && Math.abs(at4[r.key].y - z.y) < 0.06; }), y = z.y + (under ? 0.075 : 0); if (y > m.area[3] - 0.03) y = z.y - 0.075; return '<span class="bd-sp is-shut" style="' + at({ x: Math.max(m.area[0] + 0.07, Math.min(m.area[2] - 0.07, z.x)), y: y }) + '">Blocked</span>'; }).join('');
-			var bare = function (n) { return n.replace(/^(at|near) /, ''); };
-			var names = function (zs) { return zs.map(function (z) { return place(m, z); }).filter(function (n, i, a) { return a.map(bare).indexOf(bare(n)) === i; }); };
-			var open = names(b.open.slice(0, 2)), shut = names(b.shut).filter(function (n) { return open.map(bare).indexOf(bare(n)) < 0; });
-			bd.querySelector('[data-bk-out]').innerHTML = (b.open.length ? '<p><b>Expect them ' + esc(open[0]) + '</b>' + (open[1] ? ', then ' + esc(open[1]) : '') + '.</p>' : '<p><b>Every regular spawn is closed.</b> They will come back somewhere unusual.</p>') +
-				'<p>' + (shut.length ? 'Blocked: ' + esc(shut.join(', ').replace(/(^|, )at /g, '$1')) + '.' : 'Nothing is blocked yet.') + '</p>' + (b.zones.sum < 10 ? '<p class="muted">Only ' + b.zones.sum + ' respawns on record here, so a rough guide.</p>' : '');
+				shown.map(function (z) { var i = top.indexOf(z); return '<circle data-bk-zone="' + z.i + '" class="' + (z.shut ? 'is-shut' : 'is-b') + (i === 0 ? ' is-top' : i < 0 ? ' is-low' : '') + '" cx="' + k(z.x) + '" cy="' + k(z.y) + '" r="' + k(Math.max(z.r, 0.04)) + '"/>'; }).join('');
+			box.querySelector('[data-bk-tags]').innerHTML = top.map(function (z, i) { return '<span class="bd-sp ' + (z.shut ? 'is-shut' : 'is-b') + '" style="' + at({ x: Math.max(m.area[0] + 0.05, Math.min(m.area[2] - 0.05, z.x)), y: Math.max(m.area[1] + 0.03, Math.min(m.area[3] - 0.03, z.y)) }) + '">' + ['1st', '2nd', '3rd'][i] + '</span>'; }).join('');
+			settle('.bk-dot');
+			var usual = zs.filter(function (z) { return z.kind === 'usual'; }), left = usual.filter(function (z) { return !z.shut; }).length, cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+			var why = function (z) { return z.shut ? 'covered, last resort' : z.kind === 'usual' ? Math.round(z.n / zs.sum * 100) + '% of their spawns here' : z.kind === 'rare' ? 'rare on this hill' : 'backup, used on other hills'; };
+			var row = function (z, i) { return '<li><button type="button" data-bk-zone="' + z.i + '" aria-pressed="' + z.tapped + '"><b>' + (i + 1) + '</b><span>' + esc(cap(place(m, z).replace(/^at /, ''))) + '</span><em>' + why(z) + '</em></button></li>'; };
+			bd.querySelector('[data-bk-out]').innerHTML = '<p>' + (left ? 'Expect them here, in this order:' : '<b>Every usual spawn is covered.</b> They go here next:') + '</p><ol>' + top.map(row).join('') + '</ol>' +
+				(zs.sum < 10 ? '<p class="muted">Only ' + zs.sum + ' respawns on record for this one, so a rough guide.</p>' : '');
 		};
 		var moveDot = function (key, x, y) {
 			var m = st.map, a = m.area, p = spots(m, stepsFor(m, 'hp')[st.step])[key];
@@ -265,7 +290,7 @@
 				steps.map(function (s, i) { return '<button type="button" class="bd-mk' + (i === st.step ? ' is-on' : '') + '" data-bd-step="' + i + '" style="' + at(s) + '" aria-label="' + esc(s.title) + '"><b>' + esc(s.short) + '</b>' + (mode === 'hp' ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') +
 				'</div></div>';
 			h += '<div class="bd-steps" style="--n:' + steps.length + '" role="group" aria-label="Steps">' + steps.map(function (s, i) { return '<button type="button" data-bd-step="' + i + '" class="' + (i === st.step ? 'is-on' : '') + '" aria-pressed="' + (i === st.step) + '"><b>' + esc(s.tag) + '</b>' + (s.name ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
-			h += '<aside class="bd-side"><div class="bd-now' + (mode === 'hp' && m.block ? ' has-block' : '') + '"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (blocking() ? '<p class="bd-key"><span class="is-b">Open</span><span class="is-shut">Blocked</span></p>' : mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding</span><span class="is-b">Breaking</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + (mode === 'hp' && m.block ? '<button type="button" class="btn bd-blockbtn' + (st.block ? ' btn-primary' : '') + '" data-bd-block aria-pressed="' + st.block + '">' + (st.block ? 'Done' : 'Block spawns') + '</button>' : '') + '</div>' + (blocking() ? blockPanel(m, step) : '<div class="bd-roles">' + D.roles.map(function (r) {
+			h += '<aside class="bd-side"><div class="bd-now' + (mode === 'hp' && m.block ? ' has-block' : '') + '"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (blocking() ? '<p class="bd-key"><span class="is-b">Open</span><span class="is-shut">Covered, unlikely</span></p>' : mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding</span><span class="is-b">Breaking</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + (mode === 'hp' && m.block ? '<button type="button" class="btn bd-blockbtn' + (st.block ? ' btn-primary' : '') + '" data-bd-block aria-pressed="' + st.block + '">' + (st.block ? 'Done' : 'Block spawns') + '</button>' : '') + '</div>' + (blocking() ? blockPanel(m, step) : '<div class="bd-roles">' + D.roles.map(function (r) {
 				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0], on = st.open === r.key;
 				var cls = pre ? 'Class ' + pre.pick.n + ', ' + pre.pick.weapon : (b ? b.weapon : '');
 				var link = function (id, text) { return '<a href="' + root + 'ranked-loadouts/#' + esc(id) + '">' + esc(text.replace(/ \u00b7 /g, ', ')) + '</a>'; };
@@ -290,8 +315,8 @@
 			if (sel) { var again = bd.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
 		};
 		// Spawn labels step up or down to stay clear of the hill markers and each other.
-		var settle = function () {
-			var f = bd.querySelector('.bd-stage').getBoundingClientRect(), taken = Array.prototype.map.call(bd.querySelectorAll('.bd-mk, .bd-cs, .bd-dot'), function (e) { return e.getBoundingClientRect(); });
+		var settle = function (also) {
+			var f = bd.querySelector('.bd-stage').getBoundingClientRect(), taken = Array.prototype.map.call(bd.querySelectorAll((blocking() ? '.bd-mk.is-on' : '.bd-mk, .bd-cs, .bd-dot') + (also ? ', ' + also : '')), function (e) { return e.getBoundingClientRect(); });
 			Array.prototype.forEach.call(bd.querySelectorAll('.bd-sp'), function (e) {
 				var r = e.getBoundingClientRect(), best = 0;
 				var free = function (d) { return r.top + d >= f.top && r.bottom + d <= f.bottom && !taken.some(function (t) { return r.left < t.right + 1 && r.right > t.left - 1 && r.top + d < t.bottom + 1 && r.bottom + d > t.top - 1; }); };
@@ -306,11 +331,16 @@
 		};
 		bd.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
-			if (blocking() && b && b.hasAttribute('data-bk-dot')) return;
-			if (!b && blocking()) return;
+			if (blocking()) {
+				var zn = e.target.closest('[data-bk-zone]'), cid = hillId(st.map, stepsFor(st.map, 'hp')[st.step]), cv = st.cover[cid] || (st.cover[cid] = {});
+				if (zn) { var zi = zn.getAttribute('data-bk-zone'); if (cv[zi]) delete cv[zi]; else cv[zi] = 1; drawBlock(true); return; }
+				if (b && b.hasAttribute('data-bk-all')) { blockZones(st.map, stepsFor(st.map, 'hp')[st.step]).forEach(function (z) { if (z.kind === 'usual') cv[z.i] = 1; }); drawBlock(true); return; }
+				if (!b && !e.target.closest('summary, a')) return;
+				if (b && b.hasAttribute('data-bk-dot')) return;
+			}
 			if (b && b.hasAttribute('data-bd-block')) { st.block = !st.block; renderBoard(); return; }
 			if (b && b.hasAttribute('data-bk-side')) { st.side = b.getAttribute('data-bk-side'); renderBoard(); return; }
-			if (b && b.hasAttribute('data-bk-reset')) { delete st.at[st.map.slug + stepsFor(st.map, 'hp')[st.step].key + st.side]; drawBlock(); return; }
+			if (b && b.hasAttribute('data-bk-reset')) { delete st.at[cid]; delete st.cover[cid]; drawBlock(); return; }
 			if (!b) { if (e.target.closest('.bd-stage')) location.href = planUrl(true); return; } // tapping the map itself opens it full screen
 			if (b.hasAttribute('data-bd-spawns')) { var lp = ls(LAYERS, {}) || {}; lp.spawns = !spawnsOn(); lsSet(LAYERS, lp); renderBoard(); return; }
 			if (b.hasAttribute('data-bd-role')) { var rk = b.getAttribute('data-bd-role'); st.open = st.open === rk ? '' : rk; renderBoard(); return; }

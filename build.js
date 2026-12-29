@@ -631,7 +631,7 @@ function teamData() {
 	};
 }
 // Measured spawn zones for each hill, ready to draw: for the team holding it (own) and the team breaking it (enemy),
-// the zones that took at least a fifth of that team's respawns (three at most), as [x, y, radius, percent].
+// the zones that took at least a tenth of that team's respawns (four at most), as [x, y, radius, percent].
 // A side with fewer than three respawns on record is left out; the page marks one with fewer than ten.
 function spawnZones(m) {
 	const d = spawnData.maps[m.slug];
@@ -639,7 +639,7 @@ function spawnZones(m) {
 	const side = (zs, k) => {
 		const n = zs.reduce((s, z) => s + z[k], 0);
 		if (n < 3) return null;
-		return { n, z: zs.filter((z) => z[k] > 1 && z[k] / n >= 0.2 || z[k] === Math.max(...zs.map((q) => q[k]))).sort((a, b) => b[k] - a[k]).slice(0, 3).map((z) => [z[0], z[1], z[2], Math.round(z[k] / n * 100)]) };
+		return { n, z: zs.filter((z) => z[k] > 1 && z[k] / n >= 0.1 || z[k] === Math.max(...zs.map((q) => q[k]))).sort((a, b) => b[k] - a[k]).slice(0, 4).map((z) => [z[0], z[1], z[2], Math.round(z[k] / n * 100)]) };
 	};
 	return { src: spawnData.source, respawns: d.respawns, matches: d.matches, hills: Object.keys(d.hills).reduce((o, n) => { o[n] = { own: side(d.hills[n], 3), enemy: side(d.hills[n], 4) }; return o; }, {}) };
 }
@@ -647,7 +647,7 @@ function spawnZones(m) {
 function blockInfo(m) {
 	const d = spawnData.maps[m.slug];
 	if (!d || !has(m, 'hp')) return null;
-	return { all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
+	return { all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
 // The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).

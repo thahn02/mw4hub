@@ -330,7 +330,15 @@ select option { background: #1b2431; }
 .bk-out { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; background: #1b2431; }
 .bk-out b { font-weight: 600; }
 .bk-hint, .bk-src { font-size: .88rem; color: var(--muted); }
-.bk-link { padding: 4px; border: 0; background: none; color: #bcd2e8; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.bk-out ol { margin: 0; padding: 0; list-style: none; }
+.bk-out button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 2px 0; border: 0; border-top: 1px solid #2a3646; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bk-out button:hover span { text-decoration: underline; text-underline-offset: 2px; }
+.bk-out button b { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 5px; background: #ff7a6b; color: #1c0f0d; font-size: .85rem; }
+.bk-out button em { margin-left: auto; font-style: normal; font-size: .82rem; color: var(--muted); text-align: right; }
+.bk-acts { display: flex; gap: 8px; }
+.bk-acts .btn:first-child { flex: 1; }
+.bd-zones circle[data-bk-zone] { pointer-events: auto; cursor: pointer; }
+.bd-zones .is-low { fill-opacity: .06; stroke-opacity: .5; }
 .bk-tips h4 { margin: 4px 0 6px; font-size: .95rem; }
 .bk-tips ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: .92rem; color: var(--muted); }
 

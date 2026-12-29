@@ -1,13 +1,89 @@
 {
-"source": { "label": "compcod.gg", "url": "https://compcod.gg/hardpoint/guide/", "read": "2026-12-29" },
-"note": "How close an enemy has to be to close a spawn, and block tips per hill in our own words. range = distance in the source's picture units; rate = percent of checks where players used a zone with the nearest enemy at that distance (9,813 checks, 16 pro games). Turned into our map units with `scale` from spawn-zones.json.",
-"range": [80, 110, 150],
-"rate": [0.2, 5.8, 19.9, 29.3],
-"tips": {
-"lithium": { "all": ["If you cover both sides, they come back a long way from the hill. (casters)"] },
-"lotus": { "2": ["Block one side and push out the front, and they tend to spawn in the middle. (Alyus)", "There are two spawns behind this hill, one deeper than the other. (casters)"], "1": ["Hold one side here and you can carry it into hill 2. (casters)"] },
-"munition": { "1": ["Leave one or two players here as hill 2 comes up, and they spawn at the back. (analyst)"], "2": ["Hold the middle to keep them in the back spawn. (analyst)"], "5": ["A player on the truck closes the front spawns. A player on the hill closes the back ones. (Alyus)"] },
-"reactor-u92": { "1": ["They want to spawn near the engine or near the water. If you push toward control and nobody stays back, a third spawn opens. (Harrz)", "Blocking from the statue can drop two of them in between your players. (analyst)"], "3": ["There are four main spawns and no clean block. Expect the one you left most open. (Harrz)", "The first team to the back spawn shuts it. (casters)"], "4": ["Spawning them at the statue makes them slow to this hill and the next. (Harrz)"], "5": ["Consider giving up hill 4 to get here early, with one player pushing toward hill 2. (Harrz)"] },
-"rooftops": { "1": ["Rifles can hold the spawns from the balcony side. (casters)"], "2": ["Rifles can hold the spawns from the balcony side. (casters)"] },
-"sentry": { "1": ["A player on the hill closes both of their preferred spawns. (Harrz)"], "2": ["A player in the hill 1 corner closes the spawn by the shack, even through the wall. (Harrz)"], "4": ["They have one preferred spawn, at the back gate. (Harrz)"], "5": ["They have one preferred spawn, at the back near the hill. Standing under the heli does not close it. (Harrz)", "Push both sides with nobody blocking and they spawn behind you. (Harrz)"] }
-} }
+ "source": {
+  "label": "compcod.gg",
+  "url": "https://compcod.gg/hardpoint/guide/",
+  "read": "2026-12-29"
+ },
+ "note": "How close an enemy has to be to close a spawn, and block tips per hill in our own words. range = distance in the source's picture units; rate = percent of checks where players used a zone with the nearest enemy at that distance (9,813 checks, 16 pro games). Turned into our map units with `scale` from spawn-zones.json.",
+ "range": [
+  80,
+  110,
+  150
+ ],
+ "rate": [
+  0.2,
+  5.8,
+  19.9,
+  29.3
+ ],
+ "tips": {
+  "lithium": {
+   "all": [
+    "If you cover both sides, they come back a long way from the hill. (casters)"
+   ]
+  },
+  "lotus": {
+   "2": [
+    "Block one side and push out the front, and they tend to spawn in the middle. (Alyus)",
+    "There are two spawns behind this hill, one deeper than the other. (casters)"
+   ],
+   "1": [
+    "Hold one side here and you can carry it into hill 2. (casters)"
+   ]
+  },
+  "munition": {
+   "1": [
+    "Leave one or two players here as hill 2 comes up, and they spawn at the back. (analyst)"
+   ],
+   "2": [
+    "Hold the middle to keep them in the back spawn. (analyst)"
+   ],
+   "5": [
+    "A player on the truck closes the front spawns. A player on the hill closes the back ones. (Alyus)"
+   ]
+  },
+  "reactor-u92": {
+   "1": [
+    "They want to spawn near the engine or near the water. If you push toward control and nobody stays back, a third spawn opens. (Harrz)",
+    "Blocking from the statue can drop two of them in between your players. (analyst)"
+   ],
+   "3": [
+    "There are four main spawns and no clean block. Expect the one you left most open. (Harrz)",
+    "The first team to the back spawn shuts it. (casters)"
+   ],
+   "4": [
+    "Spawning them at the statue makes them slow to this hill and the next. (Harrz)"
+   ],
+   "5": [
+    "Consider giving up hill 4 to get here early, with one player pushing toward hill 2. (Harrz)"
+   ]
+  },
+  "rooftops": {
+   "1": [
+    "Rifles can hold the spawns from the balcony side. (casters)"
+   ],
+   "2": [
+    "Rifles can hold the spawns from the balcony side. (casters)"
+   ]
+  },
+  "sentry": {
+   "1": [
+    "A player on the hill closes both of their preferred spawns. (Harrz)"
+   ],
+   "2": [
+    "A player in the hill 1 corner closes the spawn by the shack, even through the wall. (Harrz)"
+   ],
+   "4": [
+    "They have one preferred spawn, at the back gate. (Harrz)"
+   ],
+   "5": [
+    "They have one preferred spawn, at the back near the hill. Standing under the heli does not close it. (Harrz)",
+    "Their emergency spawn here is a closed room in the garage. (Harrz)",
+    "Push both sides with nobody blocking and they spawn behind you. (Harrz)"
+   ]
+  }
+ },
+ "general": [
+  "Every hill has two spawns the game prefers. Cover both and it picks another. Cover everything and it falls back to an emergency spawn. (Harrz)"
+ ]
+}

@@ -194,20 +194,23 @@ const server = http.createServer((req, res) => {
 		expect((await sp.locator('.bd-cls').allInnerTexts()).every((t) => t.trim()), 'match night names each role\u2019s class');
 		await sp.goto(base + '?map=rooftops&mode=hp', { waitUntil: 'networkidle' });
 		await sp.click('[data-bd-block]');
-		expect(await sp.locator('.bk-dot').count() === 4 && /Expect them /.test(await sp.locator('[data-bk-out]').innerText()) && await sp.locator('.bd-sp.is-shut').count() > 0, 'block tool: four players, a blocked spawn and a likely one');
+		expect(await sp.locator('.bk-dot').count() === 4 && /Expect them /.test(await sp.locator('[data-bk-out]').innerText()) && await sp.locator('.bk-out li').count() === 3 && await sp.locator('.bd-zones .is-shut').count() > 0, 'block tool: four players, a covered spawn and the next three');
 		{
 			const before = await sp.locator('[data-bk-out]').innerText(), dot = await sp.locator('[data-bk-dot=ar]').boundingBox(), top = await sp.locator('.bd-zones .is-top').boundingBox();
 			await sp.mouse.move(dot.x + 17, dot.y + 17); await sp.mouse.down(); await sp.mouse.move(top.x + top.width / 2, top.y + top.height / 2, { steps: 5 }); await sp.mouse.up();
 			const after = await sp.locator('[data-bk-out]').innerText();
 			expect(before !== after && sp.url().startsWith(base + '?map=rooftops'), 'block tool: dragging a player onto the likely spawn changes the answer');
 			await sp.click('[data-bk-reset]'); expect(await sp.locator('[data-bk-out]').innerText() === before, 'block tool: reset');
+			await sp.click('[data-bk-all]'); const all = await sp.locator('[data-bk-out]').innerText();
+			expect(/Every usual spawn is covered/.test(all) && await sp.locator('.bk-out li').count() === 3 && !/% of their/.test(all), 'block tool: with every usual spawn covered it still says where next');
+			await sp.click('[data-bk-reset]'); await sp.locator('.bk-out li button').first().click(); expect(await sp.locator('[data-bk-out]').innerText() !== before, 'block tool: tapping a spawn covers it'); await sp.click('[data-bk-reset]');
 			await sp.focus('[data-bk-dot=ar]'); for (let i = 0; i < 12; i++) await sp.keyboard.press('ArrowRight');
 			expect(await sp.locator('[data-bk-out]').innerText() !== before, 'block tool: arrow keys move a player');
 			await sp.click('[data-bk-side=own]'); expect(await sp.locator('[data-bk-side=own].is-on').count() === 1, 'block tool: who holds the hill');
 		}
 		for (const m of maps.filter((x) => x.modes.includes('hp'))) {
 			await sp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'load' }); await sp.click('[data-bd-block]');
-			for (const h of m.hp.hills) { await sp.click('.bd-steps [data-bd-step="' + (h.n - 1) + '"]'); for (const s of ['enemy', 'own']) { await sp.click('[data-bk-side=' + s + ']'); const t = await sp.locator('[data-bk-out]').innerText(); expect(!/undefined|NaN/.test(t) && await sp.locator('.bk-dot').count() === 4, 'block tool on ' + m.slug + ' P' + h.n + ' ' + s); } }
+			for (const h of m.hp.hills) { await sp.click('.bd-steps [data-bd-step="' + (h.n - 1) + '"]'); for (const s of ['enemy', 'own']) { await sp.click('[data-bk-side=' + s + ']'); await sp.click('[data-bk-all]'); const t = await sp.locator('[data-bk-out]').innerText(); expect(!/undefined|NaN|locked/.test(t) && await sp.locator('.bk-out li').count() === 3 && await sp.locator('.bk-dot').count() === 4, 'block tool on ' + m.slug + ' P' + h.n + ' ' + s); } }
 		}
 		await sp.click('[data-bd-block]'); expect(await sp.locator('.bk-dot').count() === 0 && await sp.locator('.bd-role').count() === 4, 'block tool: Done goes back');
 		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
