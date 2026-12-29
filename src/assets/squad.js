@@ -201,13 +201,30 @@
 			var a = m.area, fx = (p.x - a[0]) / (a[2] - a[0]), fy = (p.y - a[1]) / (a[3] - a[1]), v = fy < 0.36 ? 'top' : fy > 0.64 ? 'bottom' : '', s = fx < 0.36 ? 'left' : fx > 0.64 ? 'right' : '';
 			return 'at the ' + ((v + ' ' + s).trim() || 'middle') + ' of the map';
 		};
-		// Where the players start: the Second SMG on the hill, two beside it, and the Main AR on the enemy's closest regular spawn.
+		// The players start on the suggested spot for each role (worked out in tools/role-spots.js).
 		var spots = function (m, step) {
-			var id = hillId(m, step);
+			var id = hillId(m, step), sug = m.block.spots[step.key][st.side], a = m.area;
 			if (st.at[id]) return st.at[id];
-			var zs = blockZones(m, step), hill = { x: step.x, y: step.y }, near = zs.filter(function (z) { return z.kind === 'usual' && z.n / zs.sum >= 0.12 && gap(z, hill) > m.block.range[0]; }).sort(function (a, b) { return gap(a, hill) - gap(b, hill); })[0] || zs[0] || hill;
-			var a = m.area, fit = function (p) { return { x: Math.max(a[0] + 0.03, Math.min(a[2] - 0.03, p.x)), y: Math.max(a[1] + 0.03, Math.min(a[3] - 0.03, p.y)) }; };
-			return (st.at[id] = { ar: fit(near), flex: fit({ x: hill.x - 0.07, y: hill.y + 0.05 }), entry: fit({ x: hill.x + 0.07, y: hill.y + 0.05 }), sub: fit({ x: hill.x, y: hill.y - 0.055 }) });
+			var fit = function (p, dy) { return { x: Math.max(a[0] + 0.03, Math.min(a[2] - 0.03, p.x)), y: Math.max(a[1] + 0.03, Math.min(a[3] - 0.03, p.y - dy)) }; };
+			return (st.at[id] = { ar: fit(sug.ar[0], 0), flex: fit(sug.flex[0], 0), entry: fit(sug.entry[0], 0), sub: fit(sug.sub[0], st.side === 'enemy' ? 0.055 : 0) });
+		};
+		// ---------- one role's spots: tap a player card on a Hardpoint map ----------
+		var roleView = function () { return !st.block && st.mode === 'hp' && !!st.map.block && !!st.open; };
+		var sideTabs = function () { return '<div class="seg" role="tablist" aria-label="Who has the hill">' + [['enemy', 'We hold it'], ['own', 'They hold it']].map(function (x) { return '<button type="button" role="tab" data-bk-side="' + x[0] + '" class="' + (st.side === x[0] ? 'is-on' : '') + '" aria-selected="' + (st.side === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
+		var roleMap = function (m, step) {
+			var sug = m.block.spots[step.key][st.side], k = function (v) { return (v * 1000).toFixed(0); }, mine = sug[st.open], f = sug.from;
+			return '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true"><circle class="is-b" cx="' + k(f.x) + '" cy="' + k(f.y) + '" r="' + k(Math.max(f.r || 0, 0.05)) + '"/><circle class="bk-ring is-me" cx="' + k(mine[0].x) + '" cy="' + k(mine[0].y) + '" r="' + k(m.block.range[0]) + '" style="--sp:' + esc(ROLE[st.open].color) + '"/></svg>' +
+				D.roles.filter(function (r) { return r.key !== st.open && !(r.key === 'sub' && st.side === 'enemy'); }).map(function (r) { return '<span class="rs-mate" style="--role:' + esc(r.color) + ';' + at(sug[r.key][0]) + '">' + esc(r.short) + '</span>'; }).join('') +
+				mine.map(function (p, i) { return '<span class="rs-pin' + (i ? ' is-alt' : '') + '" style="--role:' + esc(ROLE[st.open].color) + ';' + at(st.open === 'sub' && st.side === 'enemy' ? { x: p.x, y: p.y - 0.06 } : p) + '">' + (mine.length > 1 ? i + 1 : esc(ROLE[st.open].short)) + '</span>'; }).join('') +
+				'<span class="bd-sp is-b" style="' + at({ x: Math.max(m.area[0] + 0.09, Math.min(m.area[2] - 0.09, f.x)), y: Math.max(m.area[1] + 0.03, Math.min(m.area[3] - 0.03, f.y)) }) + '">Enemy</span>';
+		};
+		var roleSpots = function (m, step, r) {
+			var sug = m.block.spots[step.key][st.side], list = sug[r.key], named = list.some(function (p) { return p.pw; });
+			return '<div class="rs">' + sideTabs() + '<h4>Where to play on hill ' + esc(step.key) + '</h4><ol>' + list.map(function (p, i) {
+				return '<li><b style="--role:' + esc(r.color) + '">' + (list.length > 1 ? i + 1 : esc(r.short)) + '</b><p><strong>' + esc(p.s) + '</strong>' + (p.pw ? ' <em>Power position</em>' : '') + '<br>' + esc(p.why) + '</p></li>';
+			}).join('') + '</ol>' + (sug.from.s ? '<p class="rs-from">With all four in place, expect the enemy ' + (/^near /.test(sug.from.s) ? '' : 'at ') + esc(sug.from.s) + '.</p>' : '') +
+				'<button type="button" class="btn btn-sm" data-rs-all>Move all four on the map</button>' +
+				'<p class="bk-src">Suggested from pro spawn data and callout positions. It cannot see walls or height, so check the sightlines in game.' + (named ? ' Power positions: <a href="' + esc(m.block.power.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.block.power.label) + '</a>.' : '') + '</p></div>';
 		};
 		var readBlock = function (m, step) {
 			var at4 = spots(m, step), R = m.block.range, rate = m.block.rate, zs = blockZones(m, step), cov = st.cover[hillId(m, step)] || {};
@@ -226,9 +243,9 @@
 		};
 		var blockPanel = function (m, step) {
 			var tips = (m.block.tips[step.key] || []).concat(m.block.tips.all || [], m.block.general);
-			return '<div class="bk"><div class="seg" role="tablist" aria-label="Who has the hill">' + [['enemy', 'We hold it'], ['own', 'They hold it']].map(function (x) { return '<button type="button" role="tab" data-bk-side="' + x[0] + '" class="' + (st.side === x[0] ? 'is-on' : '') + '" aria-selected="' + (st.side === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+			return '<div class="bk">' + sideTabs() +
 				'<div class="bk-out" data-bk-out aria-live="polite"></div><div class="bk-acts"><button type="button" class="btn btn-sm" data-bk-all>Cover all usual spawns</button><button type="button" class="btn btn-sm btn-ghost" data-bk-reset>Reset</button></div>' +
-				'<p class="bk-hint">Drag your players, or tap a spawn to cover it. A covered spawn is unlikely, not impossible: pros still used one 0.2% of the time.</p>' +
+				'<p class="bk-hint">Your players start on our suggested spots. Drag them, or tap a spawn to cover it. A covered spawn is unlikely, not impossible: pros still used one 0.2% of the time.</p>' +
 				'<div class="bk-tips"><h4>What coaches and casters say</h4><ul>' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
 				'<p class="bk-src">The order is our estimate from pro matches, not a guarantee. <a href="' + esc(m.zones.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.zones.src.label) + '</a></p></div>';
 		};
@@ -281,22 +298,22 @@
 			var step = steps[st.step], plan = ls('mw4hub:' + m.slug + ':' + mode, []);
 			plan = Array.isArray(plan) ? plan : [];
 			// The map's name is the map picker.
-			var h = '<div class="bd-main' + (blocking() ? ' is-block' : '') + '"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
+			var h = '<div class="bd-main' + (blocking() ? ' is-block' : roleView() ? ' is-block is-role' : '') + '"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
 				'<div class="seg bd-modes" role="tablist" aria-label="Mode">' + m.modes.map(function (k) { return '<button type="button" role="tab" data-bd-mode="' + k + '" class="' + (k === mode ? 'is-on' : '') + '" aria-selected="' + (k === mode) + '">' + esc(D.modes[k]) + '</button>'; }).join('') + '</div>' +
-				'<div class="bd-tools"><button type="button" class="btn bd-spbtn" data-bd-spawns aria-pressed="' + spawnsOn() + '">Spawns</button><button type="button" class="btn" data-open-squad>Squad</button></div></div>';
-			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + (blocking() ? '' : spawnsOn() ? spawnHtml(m, mode, step) : '') + (blocking() ? '<div data-bk-map></div>' : planSvg(plan, step)) +
+				'<div class="bd-tools"><button type="button" class="btn bd-spbtn" data-bd-spawns aria-pressed="' + (spawnsOn() && !blocking() && !roleView()) + '">Spawns</button><button type="button" class="btn" data-open-squad>Squad</button></div></div>';
+			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + (blocking() ? '' : roleView() ? roleMap(m, step) : spawnsOn() ? spawnHtml(m, mode, step) : '') + (blocking() ? '<div data-bk-map></div>' : planSvg(plan, step)) +
 				(mode === 'snd' && m.bomb ? '<span class="bd-dot" style="' + at(m.bomb) + '" title="Bomb spawn"></span>' : '') +
 				(mode === 'hj' ? m.comms.map(function (c, i) { return '<span class="bd-cs" style="' + at(c) + ';--c:' + (i ? '#ff6b4a' : '#4fc3f7') + '" title="Comm Station">CS</span>'; }).join('') : '') +
 				steps.map(function (s, i) { return '<button type="button" class="bd-mk' + (i === st.step ? ' is-on' : '') + '" data-bd-step="' + i + '" style="' + at(s) + '" aria-label="' + esc(s.title) + '"><b>' + esc(s.short) + '</b>' + (mode === 'hp' ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') +
 				'</div></div>';
 			h += '<div class="bd-steps" style="--n:' + steps.length + '" role="group" aria-label="Steps">' + steps.map(function (s, i) { return '<button type="button" data-bd-step="' + i + '" class="' + (i === st.step ? 'is-on' : '') + '" aria-pressed="' + (i === st.step) + '"><b>' + esc(s.tag) + '</b>' + (s.name ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
-			h += '<aside class="bd-side"><div class="bd-now' + (mode === 'hp' && m.block ? ' has-block' : '') + '"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (blocking() ? '<p class="bd-key"><span class="is-b">Open</span><span class="is-shut">Covered, unlikely</span></p>' : mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding</span><span class="is-b">Breaking</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + (mode === 'hp' && m.block ? '<button type="button" class="btn bd-blockbtn' + (st.block ? ' btn-primary' : '') + '" data-bd-block aria-pressed="' + st.block + '">' + (st.block ? 'Done' : 'Block spawns') + '</button>' : '') + '</div>' + (blocking() ? blockPanel(m, step) : '<div class="bd-roles">' + D.roles.map(function (r) {
+			h += '<aside class="bd-side"><div class="bd-now' + (mode === 'hp' && m.block ? ' has-block' : '') + '"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (blocking() ? '<p class="bd-key"><span class="is-b">Open</span><span class="is-shut">Covered, unlikely</span></p>' : roleView() ? '<p class="bd-key"><span style="--sp:' + esc(ROLE[st.open].color) + '">' + esc(ROLE[st.open].name) + '</span><span class="is-b">Enemy spawn</span></p>' : mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding</span><span class="is-b">Breaking</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + (mode === 'hp' && m.block ? '<button type="button" class="btn bd-blockbtn' + (st.block ? ' btn-primary' : '') + '" data-bd-block aria-pressed="' + st.block + '">' + (st.block ? 'Done' : 'Block spawns') + '</button>' : '') + '</div>' + (blocking() ? blockPanel(m, step) : '<div class="bd-roles">' + D.roles.map(function (r) {
 				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0], on = st.open === r.key;
 				var cls = pre ? 'Class ' + pre.pick.n + ', ' + pre.pick.weapon : (b ? b.weapon : '');
 				var link = function (id, text) { return '<a href="' + root + 'ranked-loadouts/#' + esc(id) + '">' + esc(text.replace(/ \u00b7 /g, ', ')) + '</a>'; };
 				return '<div class="bd-role' + (on ? ' is-open' : '') + '" style="--role:' + esc(r.color) + '"><button type="button" data-bd-role="' + esc(r.key) + '" aria-expanded="' + on + '"><span class="bd-who"><i></i><b>' + (ps.length ? esc(ps.map(function (p) { return p.n; }).join(' & ')) : esc(r.name)) + '</b>' + (ps.length ? '<em>' + esc(r.name) + '</em>' : '') + '</span>' +
 					'<span class="bd-job">' + esc(jobs[0] ? jobs[0].job : r.tag) + '</span><span class="bd-cls">' + esc(cls) + '</span></button>' +
-					(on ? '<div class="bd-det"><ul>' + (jobs.length ? jobs.map(function (j) { return '<li><b>' + esc(j.job) + '.</b> ' + esc(j.what) + '</li>'; }).join('') : '<li>' + esc((r.jobs[mode] || [])[0] || r.summary) + '</li>') + '</ul><p>' +
+					(on ? '<div class="bd-det">' + (roleView() ? roleSpots(m, step, r) + '<h4>Your job</h4>' : '') + '<ul>' + (jobs.length ? jobs.map(function (j) { return '<li><b>' + esc(j.job) + '.</b> ' + esc(j.what) + '</li>'; }).join('') : '<li>' + esc((r.jobs[mode] || [])[0] || r.summary) + '</li>') + '</ul><p>' +
 						(pre ? link(pre.pick.id, 'Class ' + pre.pick.n + ', ' + pre.pick.label) + link(pre.alt.id, 'Or class ' + pre.alt.n + ', ' + pre.alt.label) : '') + (b ? link(b.id, (pre ? 'CMG: ' : '') + b.weapon + ', ' + b.label) : '') +
 						'<a href="' + root + 'roles/#role-' + esc(r.key) + '">How to play ' + esc(r.name) + '</a></p></div>' : '') + '</div>';
 			}).join('') + '</div><div class="bd-acts"><a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a><a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit plan' : 'Draw a plan') + '</a><a class="btn" href="' + esc(planUrl(true)) + '">Full screen</a></div>') + '</aside>';
@@ -311,12 +328,12 @@
 			var f = document.activeElement, sel = null;
 			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-bd-spawns', 'data-bd-block', 'data-bk-side', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
 			bd.innerHTML = h;
-			if (blocking()) drawBlock(); else settle();
+			if (blocking()) drawBlock(); else settle(roleView() ? '.rs-pin, .rs-mate' : '');
 			if (sel) { var again = bd.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
 		};
 		// Spawn labels step up or down to stay clear of the hill markers and each other.
 		var settle = function (also) {
-			var f = bd.querySelector('.bd-stage').getBoundingClientRect(), taken = Array.prototype.map.call(bd.querySelectorAll((blocking() ? '.bd-mk.is-on' : '.bd-mk, .bd-cs, .bd-dot') + (also ? ', ' + also : '')), function (e) { return e.getBoundingClientRect(); });
+			var f = bd.querySelector('.bd-stage').getBoundingClientRect(), taken = Array.prototype.map.call(bd.querySelectorAll((blocking() || roleView() ? '.bd-mk.is-on' : '.bd-mk, .bd-cs, .bd-dot') + (also ? ', ' + also : '')), function (e) { return e.getBoundingClientRect(); });
 			Array.prototype.forEach.call(bd.querySelectorAll('.bd-sp'), function (e) {
 				var r = e.getBoundingClientRect(), best = 0;
 				var free = function (d) { return r.top + d >= f.top && r.bottom + d <= f.bottom && !taken.some(function (t) { return r.left < t.right + 1 && r.right > t.left - 1 && r.top + d < t.bottom + 1 && r.bottom + d > t.top - 1; }); };
@@ -338,11 +355,13 @@
 				if (!b && !e.target.closest('summary, a')) return;
 				if (b && b.hasAttribute('data-bk-dot')) return;
 			}
+			if (b && b.hasAttribute('data-rs-all')) { st.block = true; renderBoard(); return; }
 			if (b && b.hasAttribute('data-bd-block')) { st.block = !st.block; renderBoard(); return; }
 			if (b && b.hasAttribute('data-bk-side')) { st.side = b.getAttribute('data-bk-side'); renderBoard(); return; }
 			if (b && b.hasAttribute('data-bk-reset')) { delete st.at[cid]; delete st.cover[cid]; drawBlock(); return; }
 			if (!b) { if (e.target.closest('.bd-stage')) location.href = planUrl(true); return; } // tapping the map itself opens it full screen
-			if (b.hasAttribute('data-bd-spawns')) { var lp = ls(LAYERS, {}) || {}; lp.spawns = !spawnsOn(); lsSet(LAYERS, lp); renderBoard(); return; }
+			if (b.hasAttribute('data-bd-spawns')) { var lp = ls(LAYERS, {}) || {}; lp.spawns = blocking() || roleView() ? true : !spawnsOn(); st.block = false; if (st.mode === 'hp') st.open = ''; lsSet(LAYERS, lp); // from a role or the block tool it goes back to the spawns view
+				 renderBoard(); return; }
 			if (b.hasAttribute('data-bd-role')) { var rk = b.getAttribute('data-bd-role'); st.open = st.open === rk ? '' : rk; renderBoard(); return; }
 			if (b.hasAttribute('data-bd-step')) st.step = +b.getAttribute('data-bd-step');
 			else if (b.hasAttribute('data-bd-mode')) { st.mode = b.getAttribute('data-bd-mode'); st.step = 0; } else return;

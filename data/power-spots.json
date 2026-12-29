@@ -1,0 +1,12 @@
+{
+"source": { "label": "RankKD", "url": "https://www.rankkd.com/guides-tools/call-of-duty-modern-warfare-4/maps/", "read": "2026-12-29" },
+"note": "Named positions a source calls strong for a hill, in our own words. s must match a callout in map-extras.json. roles = who we would give it to. skip = callouts that are not somewhere to stand.",
+"skip": { "lotus": ["Water"], "lithium": ["Water"], "reactor-u92": ["Water"] },
+"spots": {
+"lotus": { "1": [{ "s": "Top Fish", "roles": ["ar", "flex"], "note": "Upper floor of the fish market, above the hill." }], "2": [{ "s": "Top Red", "roles": ["ar"], "note": "Its window looks over the front of the hill." }] },
+"munition": { "2": [{ "s": "Mid Window", "roles": ["entry"], "note": "Hop up into the hill from mid." }], "4": [{ "s": "Hop Up", "roles": ["entry"], "note": "Jump off the green truck to get onto the bridge." }, { "s": "Basement", "roles": ["flex"], "note": "The ladder here is the other way onto the bridge." }], "5": [{ "s": "Gens", "roles": ["ar", "flex"], "note": "The spot to hold while this hill is up." }] },
+"reactor-u92": { "1": [{ "s": "Server", "roles": ["ar"], "note": "Looks down on the hill from the north." }] },
+"rooftops": { "2": [{ "s": "Vents", "roles": ["ar", "flex"], "note": "Where players hold to defend this hill." }], "6": [{ "s": "Balcony", "roles": ["ar"], "note": "Looks over the hill and Glass." }] },
+"lithium": { "5": [{ "s": "Jeep", "roles": ["ar", "flex"], "note": "Raised, with a view of the yard and mid." }], "3": [{ "s": "Jeep", "roles": ["ar", "flex"], "note": "Raised, with a view of the yard and mid." }] },
+"sentry": { "1": [{ "s": "Office", "roles": ["entry"], "note": "Has a doorway straight onto the hill." }], "4": [{ "s": "Tanker", "roles": ["ar", "flex"], "note": "Head-glitch cover." }, { "s": "Block", "roles": ["ar", "flex"], "note": "Head-glitch cover." }] }
+} }

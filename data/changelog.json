@@ -5,6 +5,10 @@
    "date": "2026-12-29",
    "items": [
     {
+     "area": "Roles",
+     "text": "New: tap a player on Match, on any Hardpoint hill, to see where that role should play, with a reason for each spot. It covers holding the hill and breaking it."
+    },
+    {
      "area": "Maps",
      "text": "New: block spawns. On Match, open a Hardpoint map and press Block spawns. Drag your players, or tap spawns to cover them, and see the next three places the enemy would come back, in order. Cover all of their usual spawns and it shows the backups. Coaches' tips are listed for each hill."
     },

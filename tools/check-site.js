@@ -214,7 +214,21 @@ const server = http.createServer((req, res) => {
 		}
 		await sp.click('[data-bd-block]'); expect(await sp.locator('.bk-dot').count() === 0 && await sp.locator('.bd-role').count() === 4, 'block tool: Done goes back');
 		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
+		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-det').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=true]').count() === 1 && await sp.locator('.rs-pin').count() === 0, 'Spawns goes back from a role to the spawns view');
 		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-sp').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=false]').count() === 1, 'spawns switch off on Match'); await sp.click('[data-bd-spawns]');
+		for (const m of maps.filter((x) => x.modes.includes('hp'))) {
+			await sp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'load' });
+			for (const r of ['ar', 'flex', 'entry', 'sub']) {
+				if (await sp.locator('[data-bd-role=' + r + '][aria-expanded=false]').count()) await sp.click('[data-bd-role=' + r + ']');
+				for (const h of m.hp.hills) for (const s of ['enemy', 'own']) {
+					await sp.click('.bd-steps [data-bd-step="' + (h.n - 1) + '"]'); await sp.click('.rs [data-bk-side=' + s + ']');
+					const q = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return { li: document.querySelectorAll('.rs li').length, pins: [...document.querySelectorAll('.rs-pin')].filter((e) => { const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return x > f.left && x < f.right && y > f.top && y < f.bottom; }).length, t: document.querySelector('.rs').innerText }; });
+					expect(q.li > 0 && q.li === q.pins && !/undefined|NaN/.test(q.t), 'role spots on ' + m.slug + ' P' + h.n + ' ' + r + ' ' + s + ': ' + JSON.stringify({ li: q.li, pins: q.pins }));
+				}
+			}
+			await sp.click('[data-rs-all]'); expect(await sp.locator('.bk-dot').count() === 4, 'role spots: move all four opens the block tool');
+		}
+		await sp.goto(base + '?map=lotus&mode=hp', { waitUntil: 'networkidle' });
 		await sp.locator('[data-rail-map]').last().click(); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + '?map='), 'the side menu switches the map in place');
 		const other = maps.find((m) => m.slug === 'lotus') || maps[0];
 		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' }); await sp.waitForSelector('.bd-steps');

@@ -43,6 +43,8 @@ const pages = read('pages.json');
 const changelog = read('changelog.json');
 const spawnData = read('spawn-zones.json');
 const blockData = read('spawn-blocks.json');
+const powerData = read('power-spots.json');
+const roleSpots = require('./tools/role-spots.js');
 
 // ---------- helpers ----------
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
@@ -647,7 +649,11 @@ function spawnZones(m) {
 function blockInfo(m) {
 	const d = spawnData.maps[m.slug];
 	if (!d || !has(m, 'hp')) return null;
-	return { all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
+	const r4 = (v) => +v.toFixed(4), range = blockData.range.map((v) => r4(v * d.scale));
+	const hillAt = (c) => (c.k === 'hill' ? m.hp.hills.find((h) => 'h' + h.n === c.id) : null);
+	const places = defaultCallouts(m).map((c) => { const h = hillAt(c); return h ? { s: c.s, x: h.x, y: h.y, of: h.n } : { s: c.s, x: c.x, y: c.y }; });
+	const spots = roleSpots({ hills: m.hp.hills, zones: d.hills, range, rate: blockData.rate, places, skip: powerData.skip[m.slug] || [], power: powerData.spots[m.slug] });
+	return { spots, all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, power: powerData.source, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
 // The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).
