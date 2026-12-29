@@ -40,9 +40,10 @@
   "quiet": true
  },
  "log": {
-  "title": "Match Log",
+  "title": "Log",
   "lead": "Record each match in a few taps and see which maps and modes your team should work on.",
-  "quiet": true
+  "quiet": true,
+  "tab": "Match Log"
  },
  "updates": {
   "title": "What changed",
@@ -58,6 +59,12 @@
   "title": "Roles",
   "tab": "Playbook",
   "lead": "Write, test and publish your team’s Hardpoint plan for the live match screen.",
+  "quiet": true
+ },
+ "stats": {
+  "title": "Log",
+  "tab": "My Stats",
+  "lead": "Your own matches, K/D, hill time and trends, from Activision’s data download, scoreboard pictures or typed in, shared only with the teammates you pick.",
   "quiet": true
  }
 }

@@ -15,7 +15,7 @@ Static site for a small group of Modern Warfare 4 players. Live at https://thahn
 node build.js && node tools/check-site.js
 ```
 
-If anything about the live match or playbook changed, also run `node tools/test-live.js && node tools/check-live.js` (the team part of the second needs `npm i peer` somewhere on NODE_PATH).
+If anything about the live match or playbook changed, also run `node tools/test-live.js && node tools/check-live.js` (the team part of the second needs `npm i peer` somewhere on NODE_PATH). If My stats changed, run `node tools/test-stats.js && node tools/check-stats.js`.
 
 `check-site.js` opens every page in headless Chromium (Playwright) and exercises the planner, filters and share links. It must print "All checks passed."
 
@@ -48,6 +48,12 @@ If anything about the live match or playbook changed, also run `node tools/test-
   - Suggested plans come from `tools/live-plans.js` (role spots leaned to each spawn side). They draw NO route, because we have no checked wall or door data; only a team's own plan has routes. Leave times without a travel time are the defaults in `LEAVE`. Never label a suggestion as verified. `docs/live-coverage.md` is written by the build.
   - `data/live-demo.json` is the made-up map for tests and `/live/?demo=1`. Keep made-up names out of real maps.
   - State: `mw4hub:live` (the running match, also how a second window follows), `mw4hub:live:prefs`, `mw4hub:playbooks` (drafts and published). Team play uses PeerJS (`src/assets/vendor/`, MIT) through its free public relay: the caller's device is the only one that changes the match, teammates copy its state in order and carry on alone if the link drops. No accounts, no player names sent.
+- My stats (`/stats/`, tab of Log, 2026-12-29). `docs/player-stats.md` is the full description: sources, data, sharing, tests. `src/assets/stats-engine.js` is the logic with no page code, `stats.js` the page, `stats-share.js` the team sharing, `stats.css` the styles, `vendor/ocr/` the on-device picture reader (Tesseract.js, about 7 MB, loaded only when used).
+  - Sources are in `data/stats-providers.json`. Activision's API is for approved partners only: never use private endpoints, a player's login or a session token, and never show a source as working or an ID as verified unless it is. The way to real history is Activision's own data download, which each player asks for.
+  - A missing number is missing, never zero. K/D is total over total. A match is counted once; when unsure, the page asks.
+  - Five-minute checks are built and tested but have no provider, so the page says there is nothing to check. The test provider lives only in `?demo=1` and the tests.
+  - Sharing is device to device with per-person approval, checked by the owner's device on every answer. Private by default. No player's stats, name or ID ever go in the repo.
+  - `docs/stats-metrics.md` and the import templates are written by the build from the engine.
 - Match Log (`/log/`, `src/assets/log.js`): matches live in `localStorage` key `mw4hub:log` (`[{id, d, m, k, u, t, n}]`) and travel by link (`#l=` payload, merged by id).
 - Label declutter: `declutter()` in `planner.js` hides callouts that would overlap at the current zoom (hill names first, then main, then detailed) and holds detailed ones back on narrow screens until you zoom in. Edit mode shows all.
 - Maps: edit `data/maps.json`. Coordinates run 0 to 1 from the top-left of the minimap. `hp.hills[{n, name, x, y}]` in rotation order; `snd.sites[{id: A|B, x, y}]` plus `snd.bomb`; `intel.hp` and `intel.snd` are official routes and notes in the planner's item format.

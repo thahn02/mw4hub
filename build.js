@@ -47,6 +47,7 @@ const powerData = read('power-spots.json');
 const roleSpots = require('./tools/role-spots.js');
 const livePlans = require('./tools/live-plans.js');
 const liveRules = read('live-rules.json');
+const statsProviders = read('stats-providers.json');
 const liveDemo = read('live-demo.json');
 
 // ---------- helpers ----------
@@ -90,7 +91,7 @@ const NAV = [
 	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'live'],
 ];
 // Pages that share a menu item are tabs of each other.
-const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
+const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], log: [['log', 'Match log'], ['stats', 'My stats']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
 const sectionTabs = (key, slug) => '<nav class="seg sec-tabs" aria-label="In this section">' + SECTION_TABS[key].map(([s, label]) => '<a href="../' + s + '/"' + (s === slug ? ' class="is-on" aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>\n';
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
 const ICO = {
@@ -110,7 +111,7 @@ const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function layout(o) {
 	const r = o.base !== undefined ? o.base : up(o.depth);
 	const url = (slug) => (slug ? r + slug + '/' : r);
-	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : []);
+	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : [], o.stats ? ['stats.css'] : []);
 	const on = (key) => (o.active === key ? ' class="is-active" aria-current="page"' : '');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
@@ -596,6 +597,9 @@ function credits() {
 		['Call of Duty (Activision): Weapons Detail', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class', 'The weapon pictures on the Ranked Loadouts page. They are Activision\u2019s official graphics, shown by link from callofduty.com rather than copied.'],
 		['COD Central', 'https://codcentral.net/mw4-ranked/', 'The fixed Ranked Preseason classes, the round clocks, and the Hijack Data Spike spots and Comm Stations, which they walked in the CDL modes.'],
 		['compcod.gg', 'https://compcod.gg/hardpoint/guide/', 'Hardpoint spawn zones, measured from respawns in pro match broadcasts, with how often each was used.'],
+		['Activision privacy portal', 'https://support.activision.com/privacy', 'The official data download that My stats can read. Each player asks for their own.'],
+		['skill_report (GitHub)', 'https://github.com/hillpd/skill_report', 'Showed the layout of the match table in Activision\u2019s download, and which two maps it names wrongly (MIT).'],
+		['Tesseract.js', 'https://github.com/naptha/tesseract.js', 'Reads scoreboard pictures on your own device (Apache 2.0).'],
 		['PeerJS', 'https://peerjs.com/', 'The free relay and open-source code (MIT) that let teammates\u2019 phones connect to each other in a live match.'],
 		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
 		['Call of Duty (Activision): tac maps', 'https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus', 'The bomb-site photos, shown by link from callofduty.com rather than copied.'],
@@ -688,6 +692,10 @@ const livePage = () => '<div data-live data-assets="../assets/"><noscript><p cla
 const playbookPage = () => '<div data-playbook><noscript><p class="muted">Turn on JavaScript to edit plans.</p></noscript></div>' + liveScript();
 function logPage() {
 	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
+}
+// Player stats (stats-engine.js, stats-share.js, stats.js).
+function statsPage() {
+	return '<div data-stats data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use your stats.</p></noscript></div>\n<script type="application/json" id="mw4-stats-data">' + jsonForScript({ maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })), roles: roleData.roles.map((r) => ({ key: r.key, name: r.name })), providers: statsProviders.providers }) + '</script>';
 }
 function defaultCallouts(m) {
 	const ex = extras[m.slug] || {}, calls = ex.hillCalls || {}, off = m.official || {}, out = [];
@@ -795,7 +803,14 @@ write('match/index.html', movedPage(''));
 blockInfoAll();
 write('live/index.html', standardPage('live', livePage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'live.js'] }));
 write('playbook/index.html', standardPage('playbook', playbookPage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'playbook.js'] }));
-write('log/index.html', standardPage('log', logPage(), { scripts: ['log.js'] }));
+write('log/index.html', standardPage('log', logPage(), { tabs: 'log', scripts: ['log.js'] }));
+write('stats/index.html', standardPage('stats', statsPage(), { active: 'log', tabs: 'log', stats: true, scripts: ['stats-engine.js', 'stats-share.js', 'stats.js'] }));
+{
+	// Files people can fill in and import, made from the same column list the importer reads.
+	const E = require('./src/assets/stats-engine.js'), ex = { start: '2026-12-29 20:15', map: 'Lotus', mode: 'Hardpoint', playlist: 'Ranked Play', role: 'ar', result: 'win', us: 250, them: 198, minutes: 9.5, kills: 24, deaths: 17, assists: 6, hill: '1:32', note: 'Example line, delete it' };
+	write('assets/stats-template.csv', E.CSV.join(',') + '\n' + E.CSV.map((k) => (ex[k] === undefined ? '' : /,/.test(ex[k]) ? '"' + ex[k] + '"' : ex[k])).join(',') + '\n');
+	write('assets/stats-template.json', JSON.stringify({ v: 1, matches: [ex] }, null, 1) + '\n');
+}
 write('squad/index.html', movedPage('#squad'));
 for (const m of maps) {
 	write('maps/' + m.slug + '/index.html', layout({
@@ -816,7 +831,15 @@ write('404.html', layout({
 	md += '\nMaps with no Hardpoint in the pool (Coal, Silkworm) are not on the live screen.\n';
 	fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'docs/live-coverage.md'), md);
 }
-console.log('Built ' + (12 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
+// The metric dictionary for the repo, from the same list the page uses.
+{
+	const E = require('./src/assets/stats-engine.js'), unit = { n: 'count', d1: 'number', d2: 'ratio', pct: 'percent', time: 'minutes and seconds' }, name = (k) => ({ mins: 'match length', r: 'result', rounds: 'S&D score' })[k] || E.F[k].name.toLowerCase();
+	let md = '# Player stats: metric definitions\n\nMade by `node build.js` from `src/assets/stats-engine.js`. Every metric uses only matches that have all of its inputs, and the page shows how many that was. A missing input is never counted as zero. If the sum cannot be worked out, the page says Unavailable. Zero deaths with at least one kill shows as Deathless with the kill count.\n';
+	['Match totals', 'Objective results', 'Rounds'].forEach((g) => { md += '\n## ' + g + '\n\n| Metric | Formula | Needs | Unit |\n|---|---|---|---|\n' + E.METRICS.filter((m) => m.group === g).map((m) => '| ' + m.name + ' | ' + m.formula + ' | ' + m.needs.map(name).join(', ') + ' | ' + unit[m.unit] + ' |').join('\n') + '\n'; });
+	md += '\n## Where the inputs come from\n\nActivision download: result, length, kills, deaths, assists, score, damage dealt and taken, headshots, shots, hits, longest streak, speed, time moving, skill value. Scoreboard picture, CSV, JSON or typed: whatever is on the scoreboard, including hill time, objective numbers and team score. Each number remembers its source.\n\n## Not available from any source yet\n\n' + E.WAITING.map((w) => '- **' + w.name + '** (' + w.group.toLowerCase() + '). ' + w.why).join('\n') + '\n';
+	fs.writeFileSync(path.join(ROOT, 'docs/stats-metrics.md'), md);
+}
+console.log('Built ' + (13 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
 console.log('  maps: ' + maps.length + ', classes: ' + liveBuilds.length + ', warzone weapons: ' + liveWarzone.length + ', warzone maps: ' + wzmaps.length + ', built for ' + TODAY);
 const missing = [];
 for (const f of used) if (!fs.existsSync(path.join(SRC, f))) missing.push(f);

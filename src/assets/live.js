@@ -166,7 +166,7 @@
 	function ended() {
 		if ($('[data-lv-done]')) return;
 		var t = L.times(S, now(), rules(), M().hills.length); shownRev = '';
-		root.querySelector('[data-lv]').innerHTML = '<div class="lv-done" data-lv-done><h2>Match ended</h2><p>' + esc(M().name) + (t ? ', ' + mmss(t.elapsed) + ' on the clock' : '') + '</p>' + (S.map === 'demo' ? '' : '<a class="btn btn-primary" href="../log/?map=' + esc(S.map) + '&amp;mode=hp">Log the result</a>') + '<button type="button" class="btn" data-lv-again>New match</button></div>';
+		root.querySelector('[data-lv]').innerHTML = '<div class="lv-done" data-lv-done><h2>Match ended</h2><p>' + esc(M().name) + (t ? ', ' + mmss(t.elapsed) + ' on the clock' : '') + '</p>' + (S.map === 'demo' ? '' : '<a class="btn" href="../log/?map=' + esc(S.map) + '&amp;mode=hp">Log the result</a>' + '<a class="btn btn-primary" href="../stats/?add=1&amp;map=' + esc(S.map) + '&amp;mode=hp">Add my stats</a>') + '<button type="button" class="btn" data-lv-again>New match</button></div>';
 	}
 	root.addEventListener('click', function (e) {
 		var b = e.target.closest('button'), n = now(), o; if (!b) return;

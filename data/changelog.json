@@ -5,6 +5,10 @@
    "date": "2026-12-29",
    "items": [
     {
+     "area": "Log",
+     "text": "New: My stats. Bring in every MW4 match from Activision’s own data download, read a scoreboard picture, or type a match in. See your session, K/D, maps and trends, and pick which teammates can see them."
+    },
+    {
      "area": "Roles",
      "text": "New: Live match, under Roles. Tap when P1 opens and it runs every hill by itself, telling your role where to be and when to leave. Press Flip when your spawn side changes and everyone gets a new plan. A caller can run it for the whole team, and Playbook lets you write your own plan."
     },
