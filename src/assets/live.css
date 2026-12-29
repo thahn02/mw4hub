@@ -113,13 +113,13 @@
 @media (orientation: landscape) and (max-height: 500px) {
 	.lv-top { padding: 2px 12px 4px; } .lv-time { font-size: 3.4rem; } .lv-hill span, .lv-next span { font-size: 1.5rem; } .lv-side { font-size: .85rem; padding: 0 12px; }
 	.lv-act { min-height: 0; padding: 4px 12px; } .lv-say, .lv-pop b { font-size: 1.5rem; } .lv-pop { inset: 2px 12px; } .lv-act .lv-sub { font-size: 1rem; }
-	.lv-ctl { padding: 4px 12px 8px; gap: 6px; } .lv-ctl .lv-flip { min-height: 66px; } .lv-orders button, .lv-ctl .lv-undo { min-height: 40px; } .lv-flip b { font-size: 1.6rem; }
+	.lv-ctl { padding: 4px 12px 8px; gap: 6px; } .lv-ctl .lv-flip { min-height: 66px; } .lv-orders button, .lv-ctl .lv-undo { min-height: 40px; } .lv-ctl .lv-undo { top: 4px; } .lv-flip b { font-size: 1.6rem; }
 	.lv-panel { left: auto; width: 60%; max-height: 100%; border-radius: 0; }
 }
 /* Second monitor, read from a few feet away */
 @media (min-width: 1000px) and (min-height: 600px) {
 	.lv-time { font-size: clamp(7rem, 20vh, 14rem); } .lv-hill span, .lv-next span { font-size: clamp(3rem, 8vh, 5.5rem); } .lv-top em { font-size: 1.2rem; } .lv-side { font-size: 1.5rem; padding: 6px 24px; margin-top: 6px; }
-	.lv-say { font-size: clamp(2.6rem, 8vh, 5rem); } .lv-act .lv-sub { font-size: clamp(1.4rem, 3.6vh, 2.2rem); } .lv-role { font-size: 1.3rem; } .lv-pop b { font-size: clamp(2.4rem, 7vh, 4.4rem); } .lv-pop span { font-size: 1.8rem; } .lv-mk { font-size: 1.8rem; padding: 10px 14px; } .lv-src { font-size: 1.1rem; } .lv-ctl button { font-size: 1.5rem; } .lv-orders button { min-height: 60px; } .lv-flip b { font-size: 3rem; }
+	.lv-say { font-size: clamp(2.6rem, 8vh, 5rem); } .lv-act .lv-sub { font-size: clamp(1.4rem, 3.6vh, 2.2rem); } .lv-role { font-size: 1.3rem; } .lv-pop b { font-size: clamp(2.4rem, 7vh, 4.4rem); } .lv-pop span { font-size: 1.8rem; } .lv-mk { font-size: 1.8rem; padding: 10px 14px; } .lv-src { font-size: 1.1rem; } .lv-ctl button { font-size: 1.5rem; } .lv-orders button, .lv-ctl .lv-undo { min-height: 60px; } .lv-flip b { font-size: 3rem; }
 	.lv-panel { left: auto; right: 0; width: 460px; max-height: 100%; border-radius: 14px 0 0 0; } .lv-ctl .lv-flip { min-height: 120px; }
 }
 
