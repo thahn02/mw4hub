@@ -1,0 +1,238 @@
+{
+ "note": "A made-up map and plan used only to test and demonstrate the live screen. None of these places exist in the game.",
+ "slug": "demo",
+ "name": "Demo map",
+ "hills": [
+  [
+   0.25,
+   0.3
+  ],
+  [
+   0.4,
+   0.62
+  ],
+  [
+   0.72,
+   0.42
+  ],
+  [
+   0.55,
+   0.2
+  ],
+  [
+   0.3,
+   0.8
+  ]
+ ],
+ "sides": {
+  "a": {
+   "name": "Dock",
+   "at": [
+    0.12,
+    0.7
+   ]
+  },
+  "b": {
+   "name": "Tower",
+   "at": [
+    0.88,
+    0.25
+   ]
+  }
+ },
+ "book": {
+  "id": "demo",
+  "name": "Demo plan",
+  "map": "demo",
+  "entries": {
+   "2.a.ar.hold": {
+    "say": "HOLD REAR WALL",
+    "sub": "Watch the outer lane",
+    "at": [
+     0.25,
+     0.72
+    ],
+    "face": [
+     0.5,
+     0.5
+    ]
+   },
+   "2.a.ar.rotate": {
+    "say": "ROTATE NOW · BACK GARAGE",
+    "sub": "Outer lane → watch rear stairs",
+    "to": "back garage",
+    "from": "Rear wall",
+    "alt": "Short door",
+    "at": [
+     0.86,
+     0.5
+    ],
+    "face": [
+     0.72,
+     0.3
+    ],
+    "path": [
+     [
+      0.25,
+      0.72
+     ],
+     [
+      0.5,
+      0.86
+     ],
+     [
+      0.78,
+      0.74
+     ],
+     [
+      0.86,
+      0.5
+     ]
+    ],
+    "travel": 14,
+    "setup": 6
+   },
+   "2.b.ar.rotate": {
+    "say": "ROTATE NOW · REAR STAIRS",
+    "sub": "Service alley → watch back garage",
+    "to": "rear stairs",
+    "from": "Rear wall",
+    "alt": "Front door",
+    "at": [
+     0.74,
+     0.18
+    ],
+    "face": [
+     0.86,
+     0.5
+    ],
+    "path": [
+     [
+      0.25,
+      0.72
+     ],
+     [
+      0.34,
+      0.4
+     ],
+     [
+      0.5,
+      0.12
+     ],
+     [
+      0.74,
+      0.18
+     ]
+    ],
+    "travel": 15,
+    "setup": 6
+   },
+   "2.a.sub.hold": {
+    "say": "HOLD P2",
+    "sub": "Stay in the hill",
+    "at": [
+     0.4,
+     0.62
+    ]
+   },
+   "2.a.sub.rotate": {
+    "say": "GO TO P3 · SHORT DOOR",
+    "sub": "Get in as it opens",
+    "to": "P3",
+    "hint": "Leave at 5s via short door",
+    "at": [
+     0.72,
+     0.42
+    ],
+    "leave": 5
+   },
+   "2.b.sub.hold": {
+    "say": "HOLD P2",
+    "sub": "Stay in the hill",
+    "at": [
+     0.4,
+     0.62
+    ]
+   },
+   "2.b.sub.rotate": {
+    "say": "GO TO P3 · FRONT DOOR",
+    "sub": "Get in as it opens",
+    "to": "P3",
+    "hint": "Leave at 7s via front door",
+    "at": [
+     0.72,
+     0.42
+    ],
+    "leave": 7
+   },
+   "2.a.entry.rotate": {
+    "say": "CLEAR P3 · FRONT DOOR",
+    "sub": "Stop at first corner for trade",
+    "to": "front door",
+    "at": [
+     0.62,
+     0.45
+    ],
+    "face": [
+     0.72,
+     0.42
+    ],
+    "leave": 21
+   },
+   "2.b.entry.rotate": {
+    "say": "CLEAR P3 · SHORT DOOR",
+    "sub": "Wait for the hill player",
+    "to": "short door",
+    "at": [
+     0.66,
+     0.55
+    ],
+    "face": [
+     0.72,
+     0.42
+    ],
+    "leave": 21
+   },
+   "2.a.flex.rotate": {
+    "say": "COVER OUTER CROSS",
+    "sub": "Take mid after anchor crosses",
+    "to": "mid",
+    "at": [
+     0.55,
+     0.7
+    ],
+    "face": [
+     0.8,
+     0.7
+    ],
+    "leave": 20
+   },
+   "2.b.flex.rotate": {
+    "say": "COVER SERVICE ALLEY",
+    "sub": "Take window after anchor crosses",
+    "to": "window",
+    "at": [
+     0.4,
+     0.3
+    ],
+    "face": [
+     0.55,
+     0.12
+    ],
+    "leave": 20
+   },
+   "2.b.ar.hold": {
+    "say": "HOLD REAR WALL",
+    "sub": "Watch service alley",
+    "at": [
+     0.25,
+     0.72
+    ],
+    "face": [
+     0.4,
+     0.3
+    ]
+   }
+  }
+ }
+}

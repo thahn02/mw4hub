@@ -6,6 +6,10 @@
    "items": [
     {
      "area": "Roles",
+     "text": "New: Live match, under Roles. Tap when P1 opens and it runs every hill by itself, telling your role where to be and when to leave. Press Flip when your spawn side changes and everyone gets a new plan. A caller can run it for the whole team, and Playbook lets you write your own plan."
+    },
+    {
+     "area": "Roles",
      "text": "New: tap a player on Match, on any Hardpoint hill, to see where that role should play, with a reason for each spot. It covers holding the hill and breaking it."
     },
     {

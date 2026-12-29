@@ -45,6 +45,9 @@ const spawnData = read('spawn-zones.json');
 const blockData = read('spawn-blocks.json');
 const powerData = read('power-spots.json');
 const roleSpots = require('./tools/role-spots.js');
+const livePlans = require('./tools/live-plans.js');
+const liveRules = read('live-rules.json');
+const liveDemo = read('live-demo.json');
 
 // ---------- helpers ----------
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
@@ -84,10 +87,10 @@ const NAV = [
 	['maps', 'Maps', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>', 'maps'],
 	['loadouts', 'Loadouts', '<path d="M3 9h18v4h-8l-2 5H7l1-5H3z"/>', 'ranked-loadouts'],
 	['log', 'Log', '<path d="M5 20v-9M12 20V4M19 20v-6"/>', 'log'],
-	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'roles'],
+	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'live'],
 ];
 // Pages that share a menu item are tabs of each other.
-const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']] };
+const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
 const sectionTabs = (key, slug) => '<nav class="seg sec-tabs" aria-label="In this section">' + SECTION_TABS[key].map(([s, label]) => '<a href="../' + s + '/"' + (s === slug ? ' class="is-on" aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>\n';
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
 const ICO = {
@@ -107,7 +110,7 @@ const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function layout(o) {
 	const r = o.base !== undefined ? o.base : up(o.depth);
 	const url = (slug) => (slug ? r + slug + '/' : r);
-	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css']);
+	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : []);
 	const on = (key) => (o.active === key ? ' class="is-active" aria-current="page"' : '');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
@@ -593,6 +596,7 @@ function credits() {
 		['Call of Duty (Activision): Weapons Detail', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class', 'The weapon pictures on the Ranked Loadouts page. They are Activision\u2019s official graphics, shown by link from callofduty.com rather than copied.'],
 		['COD Central', 'https://codcentral.net/mw4-ranked/', 'The fixed Ranked Preseason classes, the round clocks, and the Hijack Data Spike spots and Comm Stations, which they walked in the CDL modes.'],
 		['compcod.gg', 'https://compcod.gg/hardpoint/guide/', 'Hardpoint spawn zones, measured from respawns in pro match broadcasts, with how often each was used.'],
+		['PeerJS', 'https://peerjs.com/', 'The free relay and open-source code (MIT) that let teammates\u2019 phones connect to each other in a live match.'],
 		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
 		['Call of Duty (Activision): tac maps', 'https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus', 'The bomb-site photos, shown by link from callofduty.com rather than copied.'],
 		['RankKD', 'https://www.rankkd.com/guides-tools/call-of-duty-modern-warfare-4/', 'Callout names, the short names for each Hardpoint hill and the map notes in the planner, plus the Hardpoint and Hijack job breakdowns in the role guide.'],
@@ -646,13 +650,17 @@ function spawnZones(m) {
 	return { src: spawnData.source, respawns: d.respawns, matches: d.matches, hills: Object.keys(d.hills).reduce((o, n) => { o[n] = { own: side(d.hills[n], 3), enemy: side(d.hills[n], 4) }; return o; }, {}) };
 }
 // The spawn-blocking tool: every zone of each hill, how close a player must be to close one, names for places, and tips.
+const liveBooks = {}; // filled by blockInfo(), used by the live match page
+function blockInfoAll() { maps.forEach((m) => { if (!liveBooks[m.slug]) blockInfo(m); }); }
 function blockInfo(m) {
 	const d = spawnData.maps[m.slug];
 	if (!d || !has(m, 'hp')) return null;
 	const r4 = (v) => +v.toFixed(4), range = blockData.range.map((v) => r4(v * d.scale));
 	const hillAt = (c) => (c.k === 'hill' ? m.hp.hills.find((h) => 'h' + h.n === c.id) : null);
 	const places = defaultCallouts(m).map((c) => { const h = hillAt(c); return h ? { s: c.s, x: h.x, y: h.y, of: h.n } : { s: c.s, x: c.x, y: c.y }; });
-	const spots = roleSpots({ hills: m.hp.hills, zones: d.hills, range, rate: blockData.rate, places, skip: powerData.skip[m.slug] || [], power: powerData.spots[m.slug] });
+	const opts = { hills: m.hp.hills, zones: d.hills, range, rate: blockData.rate, places, skip: powerData.skip[m.slug] || [], power: powerData.spots[m.slug] };
+	const spots = roleSpots(opts);
+	liveBooks[m.slug] = livePlans(Object.assign({ spawns: m.official.spawns }, opts));
 	return { spots, all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, power: powerData.source, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
@@ -666,6 +674,18 @@ function movedPage(hash) {
 	return '<!doctype html>\n<html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(site.name) + '</title>' +
 		'<script>location.replace("../" + location.search + (location.hash || "' + hash + '"));</script><noscript><meta http-equiv="refresh" content="0;url=../"></noscript></head><body style="background:#0e131a;color:#dce5ef"><p>This page moved. <a href="../" style="color:#fff">Open Match</a></p></body></html>\n';
 }
+// ---------- live match and playbook (live-engine.js, live.js, playbook.js) ----------
+function liveData() {
+	const DUTY = { ar: 'Spawn control', flex: 'Flex and support', entry: 'Entry', sub: 'Hill' };
+	const demoMap = { slug: 'demo', name: liveDemo.name, img: '', area: [0, 0, 1, 1], hills: liveDemo.hills.map((h, i) => ({ x: h[0], y: h[1], name: ['One', 'Two', 'Three', 'Four', 'Five'][i] })), sides: liveDemo.sides, places: [], book: Object.assign({ kind: 'team' }, liveDemo.book) };
+	return {
+		roles: roleData.roles.map((r) => ({ key: r.key, name: r.name, short: r.short, color: r.color, duty: DUTY[r.key] })), rules: liveRules.sets, demo: demoMap,
+		maps: maps.filter((m) => liveBooks[m.slug]).map((m) => { const calls = (extras[m.slug] || {}).hillCalls || {}; return { slug: m.slug, name: m.name, img: '../' + smallMap(m), area: m.area, hills: m.hp.hills.map((h) => ({ x: h.x, y: h.y, name: calls[h.n] || h.name.replace(/ \(.*\)$/, '') })), sides: liveBooks[m.slug].sides, places: defaultCallouts(m).filter((c) => c.k !== 'hill' && c.s.length > 1).map((c) => [c.s, c.x, c.y]), book: liveBooks[m.slug].book }; }),
+	};
+}
+const liveScript = () => '\n<script type="application/json" id="mw4-live-data">' + jsonForScript(liveData()) + '</script>';
+const livePage = () => '<div data-live data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use the live match screen.</p></noscript></div>' + liveScript();
+const playbookPage = () => '<div data-playbook><noscript><p class="muted">Turn on JavaScript to edit plans.</p></noscript></div>' + liveScript();
 function logPage() {
 	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
 }
@@ -748,7 +768,7 @@ write('maps/index.html', standardPage('maps', mapsGrid('../'), { tabs: 'maps' })
 write('bomb-sites/index.html', standardPage('bomb-sites', bombSites('../'), { active: 'maps', tabs: 'maps' }));
 write('ranked-loadouts/index.html', standardPage('ranked-loadouts', rankedLoadouts(), { active: 'loadouts' }));
 write('warzone/index.html', standardPage('warzone', warzone('../'), { active: 'loadouts' }));
-write('roles/index.html', standardPage('roles', rolesGuide()));
+write('roles/index.html', standardPage('roles', rolesGuide(), { tabs: 'roles' }));
 write('my-plans/index.html', standardPage('my-plans', myPlans(), { active: 'maps', tabs: 'maps', scripts: ['plans-local.js'] }));
 write('credits/index.html', standardPage('credits', credits()));
 write('updates/index.html', standardPage('updates', whatChanged()));
@@ -772,6 +792,9 @@ write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only re
 	"\t}).catch(function () { return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) { return hit || Response.error(); }); }));\n" +
 	"});\n");
 write('match/index.html', movedPage(''));
+blockInfoAll();
+write('live/index.html', standardPage('live', livePage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'live.js'] }));
+write('playbook/index.html', standardPage('playbook', playbookPage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'playbook.js'] }));
 write('log/index.html', standardPage('log', logPage(), { scripts: ['log.js'] }));
 write('squad/index.html', movedPage('#squad'));
 for (const m of maps) {
@@ -785,7 +808,15 @@ write('404.html', layout({
 	content: '<div class="container notfound">\n\t<b>404</b>\n\t<h1 style="font-size:2rem;margin-top:.4em">Off the map.</h1>\n\t<p class="muted">That page was not found. Head back to base.</p>\n\t<p><a class="btn btn-primary" href="' + (site.base || '/') + '">Back home</a></p>\n</div>',
 }));
 
-console.log('Built ' + (10 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
+// The coverage table for the repo: which hills, sides and roles have a plan, and what kind.
+{
+	const L = require('./src/assets/live-engine.js'), kinds = { suggested: 'S', team: 'Team', none: 'T' };
+	let md = '# Live match: plan coverage\n\nMade by `node build.js`. S = suggested by this site from pro spawn data. T = timing and general duties only. No plan has been verified by a pro team, and team plans stay on each team\u2019s devices, so they are not counted here. Each cell covers holding, rotating and breaking.\n';
+	Object.keys(liveBooks).forEach((slug) => { const m = maps.find((x) => x.slug === slug), b = liveBooks[slug], d = L.DUTIES; md += '\n## ' + m.name + '\n\n| Hill | ' + ['a', 'b'].map((s) => d.map((r) => b.sides[s].name + ' ' + r).join(' | ')).join(' | ') + ' |\n|' + '---|'.repeat(9) + '\n' + m.hp.hills.map((h) => '| P' + h.n + ' | ' + ['a', 'b'].map((s) => d.map((r) => (['hold', 'rotate', 'break'].every((p) => b.book.entries[L.key(h.n, s, r, p)]) ? kinds.suggested : kinds.none)).join(' | ')).join(' | ') + ' |').join('\n') + '\n'; });
+	md += '\nMaps with no Hardpoint in the pool (Coal, Silkworm) are not on the live screen.\n';
+	fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'docs/live-coverage.md'), md);
+}
+console.log('Built ' + (12 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
 console.log('  maps: ' + maps.length + ', classes: ' + liveBuilds.length + ', warzone weapons: ' + liveWarzone.length + ', warzone maps: ' + wzmaps.length + ', built for ' + TODAY);
 const missing = [];
 for (const f of used) if (!fs.existsSync(path.join(SRC, f))) missing.push(f);

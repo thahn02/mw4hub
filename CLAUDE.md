@@ -15,6 +15,8 @@ Static site for a small group of Modern Warfare 4 players. Live at https://thahn
 node build.js && node tools/check-site.js
 ```
 
+If anything about the live match or playbook changed, also run `node tools/test-live.js && node tools/check-live.js` (the team part of the second needs `npm i peer` somewhere on NODE_PATH).
+
 `check-site.js` opens every page in headless Chromium (Playwright) and exercises the planner, filters and share links. It must print "All checks passed."
 
 ## Updating content
@@ -41,6 +43,11 @@ node build.js && node tools/check-site.js
 - Bomb-site photos: `snd.photos` holds links to Activision's official tac-map pictures (`url`, shown by link). To use your own instead, put the image in `src/images/bombsites/` and add `{ "file": "images/bombsites/<name>", "label": "A site" }` to that map's `snd.photos`. They show on the Bomb Sites page.
 - Hijack: `hj.spots[{n, name, x, y}]` are the Data Spike spots in order (it moves on after every plant; Lotus has one), `hj.spike` is spot 1 (used by the starter setups), `hj.commStations[{x, y, r}]` are the stations with the ring where an upload is stopped, in the same order as `hj.spawns`. All from COD Central, which walked them in the CDL modes (read 2026-12-29), about 1% registration error. A station with `estimated: true` is drawn dashed.
 - Ranked Preseason classes: `data/presets.json` (fixed classes, shared kit, and this site's role picks), drawn by `presetScreen()`; `#p-<respawn|snd>-<number>` links open one. While `active` is true the Loadouts page opens on them and the pro builds sit under "CMG & custom"; Squad and Match Night link to them too.
+- Live match (`/live/`, under Roles with `/playbook/` and the role guide as tabs; 2026-12-29). Hardpoint only. `src/assets/live-engine.js` is the logic with no page code: time is always worked out from one start stamp and the pauses, a flip changes only the side, alerts fire once per intended action. `live.js` draws it, `playbook.js` is the editor, `live.css` styles both, `docs/playbook-format.md` describes a plan.
+  - Timing by ruleset is in `data/live-rules.json`, with what is confirmed. The wait before P1 opens is not published for MW4, so players tap when it opens. The official match clock is never shown as synced and a winner is never worked out from time.
+  - Suggested plans come from `tools/live-plans.js` (role spots leaned to each spawn side). They draw NO route, because we have no checked wall or door data; only a team's own plan has routes. Leave times without a travel time are the defaults in `LEAVE`. Never label a suggestion as verified. `docs/live-coverage.md` is written by the build.
+  - `data/live-demo.json` is the made-up map for tests and `/live/?demo=1`. Keep made-up names out of real maps.
+  - State: `mw4hub:live` (the running match, also how a second window follows), `mw4hub:live:prefs`, `mw4hub:playbooks` (drafts and published). Team play uses PeerJS (`src/assets/vendor/`, MIT) through its free public relay: the caller's device is the only one that changes the match, teammates copy its state in order and carry on alone if the link drops. No accounts, no player names sent.
 - Match Log (`/log/`, `src/assets/log.js`): matches live in `localStorage` key `mw4hub:log` (`[{id, d, m, k, u, t, n}]`) and travel by link (`#l=` payload, merged by id).
 - Label declutter: `declutter()` in `planner.js` hides callouts that would overlap at the current zoom (hill names first, then main, then detailed) and holds detailed ones back on narrow screens until you zoom in. Edit mode shows all.
 - Maps: edit `data/maps.json`. Coordinates run 0 to 1 from the top-left of the minimap. `hp.hills[{n, name, x, y}]` in rotation order; `snd.sites[{id: A|B, x, y}]` plus `snd.bomb`; `intel.hp` and `intel.snd` are official routes and notes in the planner's item format.

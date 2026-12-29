@@ -8,7 +8,9 @@
  */
 'use strict';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-module.exports = function roleSpots(o) { // { hills, zones, scale, range, rate, places, skip, power }
+// side: { us, them } leans the answer to a team spawning by `us`: enemy spawns near `them` count most, and nobody is sent past the hill.
+module.exports = function roleSpots(o) { // { hills, zones, range, rate, places, skip, power, side }
+	const lean = (p) => (o.side ? dist(p, o.side.us) / (dist(p, o.side.us) + dist(p, o.side.them)) : 1); // 0 beside our spawn, 1 beside theirs
 	const R = o.range, rate = o.rate, line = [[0, 0], [R[0] * 0.6, rate[0]], [(R[0] + R[1]) / 2, rate[1]], [(R[1] + R[2]) / 2, rate[2]], [R[2] * 1.25, rate[3]]];
 	const use = (d) => { for (let i = 1; i < line.length; i++) if (d < line[i][0]) return line[i - 1][1] + (line[i][1] - line[i - 1][1]) * (d - line[i - 1][0]) / (line[i][0] - line[i - 1][0]); return rate[3]; };
 	const places = [];
@@ -20,14 +22,14 @@ module.exports = function roleSpots(o) { // { hills, zones, scale, range, rate, 
 		const next = o.hills[(hi + 1) % o.hills.length], power = (o.power || {})[h.n] || [];
 		out[h.n] = {};
 		[['enemy', 4, 3], ['own', 3, 4]].forEach(([side, col, oth]) => {
-			const zs = (o.zones[h.n] || []).map((z) => ({ x: z[0], y: z[1], n: z[col], w: z[col] + 0.3 * z[5] + 0.1 * z[oth] })), total = zs.reduce((s, z) => s + z.n, 0) || 1, hold = side === 'enemy';
+			const zs = (o.zones[h.n] || []).map((z) => ({ x: z[0], y: z[1], n: z[col], w: (z[col] + 0.3 * z[5] + 0.1 * z[oth]) * (o.side ? (lean({ x: z[0], y: z[1] }) > 0.5 ? 1 : 0.12) : 1) })), total = zs.reduce((s, z) => s + z.n, 0) || 1, hold = side === 'enemy';
 			const spots = places.filter((p) => dist(p, h) > 0.05 && dist(p, h) < 0.4 && p.of !== h.n);
 			const odds = (team) => { const v = zs.map((z) => z.w * use(Math.min(...team.map((p) => dist(p, z))))), s = v.reduce((a, b) => a + b, 0) || 1; return v.map((x) => x / s); };
 			const bonus = (r, p) => (power.some((q) => q.s === p.s && q.roles.indexOf(r) >= 0) ? 0.09 : 0);
 			const own = {
-				ar: (p) => -2 * outside(dist(p, h), 0.1, 0.28) + bonus('ar', p),
-				flex: (p) => -2 * outside(dist(p, h), 0.08, 0.3) - (hold ? 0.3 : 0.08) * dist(p, next) + bonus('flex', p),
-				entry: (p) => -2 * outside(dist(p, h), 0.07, 0.18) + bonus('entry', p),
+				ar: (p) => -2 * outside(dist(p, h), 0.1, 0.28) + bonus('ar', p) - (o.side ? 0.9 * Math.max(0, lean(p) - lean(h)) : 0),
+				flex: (p) => -2 * outside(dist(p, h), 0.08, 0.3) - (hold ? 0.3 : 0.08) * dist(p, next) + bonus('flex', p) - (o.side ? 0.5 * Math.max(0, lean(p) - lean(h) - 0.1) : 0),
+				entry: (p) => -2 * outside(dist(p, h), 0.07, 0.18) + bonus('entry', p) - (o.side && !hold ? 0.9 * Math.max(0, lean(p) - lean(h)) : 0),
 			};
 			const score = (a, f, e) => {
 				const P = odds([a, f, e, h]);

@@ -1,0 +1,8 @@
+{
+"note": "Hardpoint timing by ruleset for the live match screen. hill = seconds a hill lasts, limit = match clock in seconds, score = points to win. delay = seconds from kickoff to P1 opening, null when nobody has published it: the page then asks for a tap when P1 opens. `checked` lists what is confirmed and by whom.",
+"sets": [
+{ "id": "cdl", "name": "Ranked and CDL", "hill": 60, "limit": 300, "score": 250, "delay": null, "clock": "Stops while a team holds the hill", "checked": "Hill length, score, time limit and the clock stopping: CDL Competitive Settings 1.0 as reported by NeuralBoost and COD Central, read 2026-12-29. Not published: the wait before P1 opens.", "sources": [["NeuralBoost", "https://neuralboost.gg/blog/modern-warfare-4-cdl-rules-maps-modes-and-banned-items"], ["COD Central", "https://codcentral.net/mw4-ranked/"]] },
+{ "id": "public", "name": "Public match", "hill": 60, "limit": null, "score": 250, "delay": null, "clock": "Not confirmed", "checked": "Hill length and score: MW4 Intel, read 2026-12-29. Not confirmed: time limit, how the clock stops, and the wait before P1 opens.", "sources": [["MW4 Intel", "https://mw4intel.app/ranked"]] },
+{ "id": "custom", "name": "Private match", "hill": 60, "limit": null, "score": null, "delay": null, "custom": true, "clock": "Depends on your settings", "checked": "Set the hill length to match your private match.", "sources": [] }
+]
+}

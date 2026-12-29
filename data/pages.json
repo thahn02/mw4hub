@@ -20,7 +20,7 @@
  "roles": {
   "title": "Roles",
   "lead": "Who does what on a 4v4 team: the four roles in depth, the jobs in Hardpoint, Search & Destroy and Hijack, and how to hand them out in your squad.",
-  "tab": "Team Roles",
+  "tab": "Role Guide",
   "quiet": true
  },
  "my-plans": {
@@ -47,5 +47,17 @@
  "updates": {
   "title": "What changed",
   "lead": "Refreshes and changes to the site, newest first."
+ },
+ "live": {
+  "title": "Roles",
+  "tab": "Live Match",
+  "lead": "A hill timer for Hardpoint that tells each role where to go and when to leave, and re-plans when the spawns flip.",
+  "quiet": true
+ },
+ "playbook": {
+  "title": "Roles",
+  "tab": "Playbook",
+  "lead": "Write, test and publish your team’s Hardpoint plan for the live match screen.",
+  "quiet": true
  }
 }
