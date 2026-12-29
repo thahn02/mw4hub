@@ -92,3 +92,5 @@ input:focus, select:focus, textarea:focus { border-color: var(--chalk); box-shad
 @media (max-width: 899px) { .pl-tabs button { white-space: nowrap; padding: 8px 12px; flex: none; } .bd-now { gap: 0 14px; } }
 @media (max-width: 380px) { .ws-tools a, .ws-tools button { font-size: .7rem; } .bd-modes button { padding-inline: 6px; font-size: .84rem; } }
 .bd-side h4 { margin: 6px 0 0; } .bd-side h4 + p, .bd-side h4 + ul, .bd-side h4 + ol { margin-top: -4px; }
+@media (min-width: 641px) and (max-width: 1240px) { .hm-map p { gap: 4px; padding: 0 10px 12px; } .hm-map p a { padding: 0 8px; font-size: .86rem; } }
+@media (min-width: 641px) and (max-width: 980px) { .hm-maps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hm-map p { flex-wrap: wrap; } }

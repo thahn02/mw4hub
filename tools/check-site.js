@@ -68,6 +68,7 @@ const server = http.createServer((req, res) => {
 		for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href))) if (href.startsWith(base)) seen.add(href.split('#')[0]);
 		await shot(p.replace(/\//g, '') || 'index', true);
 	}
+	for (const w of [660, 900, 1009, 1240, 1440]) { await page.setViewportSize({ width: w, height: 900 }); await go(''); expect(await page.$$eval('.hm-map p', (e) => e.every((x) => x.scrollWidth <= x.clientWidth)), 'home: mode buttons fit their card at ' + w); }
 	// Addresses from before the redesign still land somewhere useful.
 	for (const [from, to] of [['match/', 'plan/'], ['maps/', ''], ['bomb-sites/', 'plan/'], ['live/', 'plan/'], ['playbook/', 'plan/'], ['stats/', 'log/'], ['review/', ''], ['squad/', 'team/']]) { await page.goto('about:blank'); await page.goto(base + from, { waitUntil: 'load' }); await page.waitForURL((u) => to ? String(u).startsWith(base + to) : String(u) === base, { timeout: 4000 }).catch(() => problems.push('old address ' + from + ' goes to ' + page.url())); }
 	await go('updates/'); expect(await page.locator('.chg .chg-list > li').count() > 0, 'what-changed list');
