@@ -9,6 +9,10 @@
      "text": "Hardpoint maps now show real spawns. Pick a hill on Match or in the planner to see where the team holding it and the team breaking it come back, and how often, measured from pro matches by compcod.gg. These replace our estimates."
     },
     {
+     "area": "Maps",
+     "text": "Hijack shows each team's starting spawn, with a link to Spawn Read for where players respawn during a round."
+    },
+    {
      "area": "Site",
      "text": "New look and a shorter menu: Match, Maps, Loadouts, Log and Roles. Match is now the home page, with your squad in it: pick a hill, bomb site or Spike spot, and tap a player for the full job and class. Bomb sites and saved plans are under Maps, and Warzone is under Loadouts. Old links still work."
     },

@@ -202,7 +202,7 @@ const server = http.createServer((req, res) => {
 		expect(await sp.locator('.bd-mk.is-on').innerText().then((t) => /^3/.test(t)) && /^Hill 3/.test(await sp.locator('.bd-now h3').innerText()), 'match night: picking a hill moves the marker and the title');
 		await sp.locator('.bd-mk').nth(4).click();
 		expect(/^Hill 5/.test(await sp.locator('.bd-now h3').innerText()), 'match night: markers on the map pick the hill too');
-		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
+		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && (k !== 'hj' || await sp.locator('.bd-key a[href*="spawnread.com"]').count() === 1) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
 		// Every marker of every map sits inside the frame.
 		for (const m of maps) for (const k of m.modes) {
 			await sp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
@@ -444,6 +444,10 @@ const server = http.createServer((req, res) => {
 	await mp.goto(base, { waitUntil: 'networkidle' });
 	if (await mp.locator('.tabbar a:visible').count() !== 5) problems.push('phone: bottom bar has five links');
 	if (await mp.evaluate(() => { const a = document.querySelector('.bd-acts').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return a.bottom > t.top; })) problems.push('phone: a match does not fit on one screen');
+	for (const m of maps) for (const k of m.modes) {
+		await mp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'networkidle' });
+		if (await mp.evaluate(() => document.querySelector('.bd-acts').getBoundingClientRect().bottom > document.querySelector('.tabbar').getBoundingClientRect().top)) problems.push('phone: a match does not fit on one screen: ' + m.slug + ' ' + k);
+	}
 	await mp.locator('[data-bd-role=flex]').tap();
 	if (await mp.locator('.bd-det:visible').count() !== 1) problems.push('phone: tapping a player opens the details');
 	await mp.locator('[data-bd-role=ar]').tap();
