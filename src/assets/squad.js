@@ -147,6 +147,27 @@
 			});
 			return out ? '<svg viewBox="0 0 1000 1000" aria-hidden="true">' + out + '</svg>' : '';
 		};
+		// Where teams spawn. On a hill: measured zones for the team holding it (blue) and the team breaking it (red). Otherwise the starting spawns.
+		var LAYERS = 'mw4hub:layers', spawnsOn = function () { return (ls(LAYERS, {}) || {}).spawns !== false; };
+		var spawnHtml = function (m, mode, step) {
+			var a = m.area, lab = function (x, y, cls, text) { return '<span class="bd-sp ' + cls + '" style="' + at({ x: Math.max(a[0] + 0.035, Math.min(a[2] - 0.035, x)), y: Math.max(a[1] + 0.03, Math.min(a[3] - 0.03, y)) }) + '">' + text + '</span>'; };
+			if (mode !== 'hp') {
+				var atk = mode === 'snd' && m.bomb && m.spawns.length === 2 ? (Math.hypot(m.spawns[0].x - m.bomb.x, m.spawns[0].y - m.bomb.y) <= Math.hypot(m.spawns[1].x - m.bomb.x, m.spawns[1].y - m.bomb.y) ? 0 : 1) : -1;
+				return m.spawns.map(function (s, i) { return lab(s.x, s.y, i ? 'is-b' : 'is-a', atk < 0 ? 'Start' : (i === atk ? 'Attack' : 'Defend')); }).join('');
+			}
+			var z = m.zones && m.zones.hills[step.key], svg = '', tags = '';
+			if (!z) return '';
+			['own', 'enemy'].forEach(function (k) {
+				var other = z[k === 'own' ? 'enemy' : 'own'];
+				(z[k] ? z[k].z : []).forEach(function (q) {
+					var twin = other && other.z.filter(function (t) { return t[0] === q[0] && t[1] === q[1]; })[0];
+					if (twin && k === 'enemy') return;
+					svg += '<circle class="' + (twin ? 'is-ab' : k === 'own' ? 'is-a' : 'is-b') + (z[k].n < 10 ? ' is-few' : '') + '" cx="' + (q[0] * 1000).toFixed(0) + '" cy="' + (q[1] * 1000).toFixed(0) + '" r="' + (q[2] * 1000).toFixed(0) + '"/>';
+					tags += twin ? lab(q[0], q[1], 'is-ab', '<i class="is-a">' + q[3] + '%</i> <i class="is-b">' + twin[3] + '%</i>') : lab(q[0], q[1], k === 'own' ? 'is-a' : 'is-b', q[3] + '%');
+				});
+			});
+			return '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true">' + svg + '</svg>' + tags;
+		};
 		renderBoard = function () {
 			var m = st.map;
 			if (m.modes.indexOf(st.mode) < 0) st.mode = m.modes[0];
@@ -157,14 +178,14 @@
 			// The map's name is the map picker.
 			var h = '<div class="bd-main"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
 				'<div class="seg bd-modes" role="tablist" aria-label="Mode">' + m.modes.map(function (k) { return '<button type="button" role="tab" data-bd-mode="' + k + '" class="' + (k === mode ? 'is-on' : '') + '" aria-selected="' + (k === mode) + '">' + esc(D.modes[k]) + '</button>'; }).join('') + '</div>' +
-				'<button type="button" class="btn bd-squad" data-open-squad>' + (has ? 'Squad' : 'Add squad') + '</button></div>';
-			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + planSvg(plan, step) +
+				'<div class="bd-tools"><button type="button" class="btn bd-spbtn" data-bd-spawns aria-pressed="' + spawnsOn() + '">Spawns</button><button type="button" class="btn" data-open-squad>Squad</button></div></div>';
+			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + (spawnsOn() ? spawnHtml(m, mode, step) : '') + planSvg(plan, step) +
 				(mode === 'snd' && m.bomb ? '<span class="bd-dot" style="' + at(m.bomb) + '" title="Bomb spawn"></span>' : '') +
 				(mode === 'hj' ? m.comms.map(function (c, i) { return '<span class="bd-cs" style="' + at(c) + ';--c:' + (i ? '#ff6b4a' : '#4fc3f7') + '" title="Comm Station">CS</span>'; }).join('') : '') +
 				steps.map(function (s, i) { return '<button type="button" class="bd-mk' + (i === st.step ? ' is-on' : '') + '" data-bd-step="' + i + '" style="' + at(s) + '" aria-label="' + esc(s.title) + '"><b>' + esc(s.short) + '</b>' + (mode === 'hp' ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') +
 				'</div></div>';
 			h += '<div class="bd-steps" style="--n:' + steps.length + '" role="group" aria-label="Steps">' + steps.map(function (s, i) { return '<button type="button" data-bd-step="' + i + '" class="' + (i === st.step ? 'is-on' : '') + '" aria-pressed="' + (i === st.step) + '"><b>' + esc(s.tag) + '</b>' + (s.name ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
-			h += '<aside class="bd-side"><div class="bd-now"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p></div><div class="bd-roles">' + D.roles.map(function (r) {
+			h += '<aside class="bd-side"><div class="bd-now"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding team</span><span class="is-b">Breaking team</span></p>' : '') + '</div><div class="bd-roles">' + D.roles.map(function (r) {
 				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0], on = st.open === r.key;
 				var cls = pre ? 'Class ' + pre.pick.n + ', ' + pre.pick.weapon : (b ? b.weapon : '');
 				var link = function (id, text) { return '<a href="' + root + 'ranked-loadouts/#' + esc(id) + '">' + esc(text.replace(/ \u00b7 /g, ', ')) + '</a>'; };
@@ -176,15 +197,28 @@
 			}).join('') + '</div><div class="bd-acts"><a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a><a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit plan' : 'Draw a plan') + '</a><a class="btn" href="' + esc(planUrl(true)) + '">Full screen</a></div></aside>';
 			var list = function (xs) { return '<ul>' + xs.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>'; }, coach = (D.coaching[mode] || []).slice(0, 4);
 			var team = ls('mw4hub:' + m.slug + ':team', null), custom = team && Array.isArray(team.callouts) ? team.callouts.length : 0;
-			h += '<details class="bd-more"' + (st.more ? ' open' : '') + '><summary>Team rules, map notes and callouts</summary><div><section><h3>Team rules</h3>' + (coach.length ? list(coach) : '<p class="muted">Hijack is new. See the <a href="' + root + 'roles/#mode-hj">role guide</a> for the early read.</p>') + '</section>' +
+			h += '<details class="bd-more"' + (st.more ? ' open' : '') + '><summary>Team rules, map notes, spawns and callouts</summary><div><section><h3>Team rules</h3>' + (coach.length ? list(coach) : '<p class="muted">Hijack is new. See the <a href="' + root + 'roles/#mode-hj">role guide</a> for the early read.</p>') + '</section>' +
 				'<section><h3>' + esc(D.modes[mode]) + ' on ' + esc(m.name) + '</h3>' + (rules.rules ? '<p class="muted">' + esc(rules.rules) + '</p>' : '') + (m.tips.length ? list(m.tips.slice(0, 3)) : '') + '</section>' +
+				(mode === 'hp' && m.zones ? '<section><h3>Spawns</h3><p class="muted">The percentages are how often each team came back there while this hill was live: ' + m.zones.respawns + ' respawns in ' + m.zones.matches + ' pro match' + (m.zones.matches === 1 ? '' : 'es') + '. Dashed circles are from fewer than ten, so treat those as a rough guide. Spawns move when players push up, so they are a starting point, not a promise.</p><a class="lo-src" href="' + esc(m.zones.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.zones.src.label) + '</a></section>' : '') +
 				'<section><h3>Callouts</h3><p class="muted">' + (m.names.length ? esc(m.names.join(', ')) : 'The area names are on the map itself.') + '</p>' +
 				(custom ? '<p class="muted">Your team has ' + custom + ' callouts of its own on this map. They show in full screen.</p>' : '') + (m.src ? '<a class="lo-src" href="' + esc(m.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.src.label) + '</a>' : '') + '</section></div></details>';
 			Array.prototype.forEach.call(document.querySelectorAll('[data-rail-map]'), function (a) { var cur = a.getAttribute('data-rail-map') === m.slug; a.classList.toggle('is-active', cur); if (cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 			var f = document.activeElement, sel = null;
-			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
+			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-bd-spawns', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
 			bd.innerHTML = h;
+			settle();
 			if (sel) { var again = bd.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
+		};
+		// Spawn labels step up or down to stay clear of the hill markers and each other.
+		var settle = function () {
+			var f = bd.querySelector('.bd-stage').getBoundingClientRect(), taken = Array.prototype.map.call(bd.querySelectorAll('.bd-mk, .bd-cs, .bd-dot'), function (e) { return e.getBoundingClientRect(); });
+			Array.prototype.forEach.call(bd.querySelectorAll('.bd-sp'), function (e) {
+				var r = e.getBoundingClientRect(), best = 0;
+				var free = function (d) { return r.top + d >= f.top && r.bottom + d <= f.bottom && !taken.some(function (t) { return r.left < t.right + 1 && r.right > t.left - 1 && r.top + d < t.bottom + 1 && r.bottom + d > t.top - 1; }); };
+				for (var d = 0; d <= 60; d += 4) { if (free(d)) { best = d; break; } if (free(-d)) { best = -d; break; } }
+				if (best) e.style.marginTop = best + 'px';
+				taken.push({ left: r.left, right: r.right, top: r.top + best, bottom: r.bottom + best });
+			});
 		};
 		var keep = function () {
 			lsSet(MATCH_KEY, { map: st.map.slug, mode: st.mode, t: Date.now() });
@@ -193,6 +227,7 @@
 		bd.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
 			if (!b) { if (e.target.closest('.bd-stage')) location.href = planUrl(true); return; } // tapping the map itself opens it full screen
+			if (b.hasAttribute('data-bd-spawns')) { var lp = ls(LAYERS, {}) || {}; lp.spawns = !spawnsOn(); lsSet(LAYERS, lp); renderBoard(); return; }
 			if (b.hasAttribute('data-bd-role')) { var rk = b.getAttribute('data-bd-role'); st.open = st.open === rk ? '' : rk; renderBoard(); return; }
 			if (b.hasAttribute('data-bd-step')) st.step = +b.getAttribute('data-bd-step');
 			else if (b.hasAttribute('data-bd-mode')) { st.mode = b.getAttribute('data-bd-mode'); st.step = 0; } else return;

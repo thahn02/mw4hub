@@ -41,6 +41,7 @@ const MAX_AGE = { classes: 14, warzone: 7 };
 const ageDays = (iso) => (iso ? Math.floor((Date.parse(TODAY) - Date.parse(iso)) / 86400000) : 9999);
 const pages = read('pages.json');
 const changelog = read('changelog.json');
+const spawnData = read('spawn-zones.json');
 
 // ---------- helpers ----------
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
@@ -588,6 +589,7 @@ function credits() {
 		['BoomKid, Apathy and Harrz (YouTube)', 'https://www.youtube.com/watch?v=LP-1qApCG3s', 'Breakdowns of the classes Call of Duty League pros are running, used for the competitive builds, perks and equipment. Each build links to the video it came from.'],
 		['Call of Duty (Activision): Weapons Detail', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class', 'The weapon pictures on the Ranked Loadouts page. They are Activision\u2019s official graphics, shown by link from callofduty.com rather than copied.'],
 		['COD Central', 'https://codcentral.net/mw4-ranked/', 'The fixed Ranked Preseason classes, the round clocks, and the Hijack Data Spike spots and Comm Stations, which they walked in the CDL modes.'],
+		['compcod.gg', 'https://compcod.gg/hardpoint/guide/', 'Hardpoint spawn zones, measured from respawns in pro match broadcasts, with how often each was used.'],
 		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
 		['Call of Duty (Activision): tac maps', 'https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus', 'The bomb-site photos, shown by link from callofduty.com rather than copied.'],
 		['RankKD', 'https://www.rankkd.com/guides-tools/call-of-duty-modern-warfare-4/', 'Callout names, the short names for each Hardpoint hill and the map notes in the planner, plus the Hardpoint and Hijack job breakdowns in the role guide.'],
@@ -622,10 +624,23 @@ function teamData() {
 		coaching: roleData.coaching || {},
 		maps: maps.map((m) => {
 			const ex = extras[m.slug] || {}, calls = ex.hillCalls || {};
-			return { area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
+			return { zones: spawnZones(m), spawns: (m.official && m.official.spawns) || [], area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
 				 sites: has(m, 'snd') && m.snd ? m.snd.sites : [], bomb: (m.snd && m.snd.bomb) || null, spots: (m.hj && m.hj.spots) || [], comms: (m.hj && m.hj.commStations) || [], slug: m.slug, name: m.name, modes: m.modes, img: smallMap(m), hills: has(m, 'hp') ? ((m.hp && m.hp.hills) || []).map((h) => ({ n: h.n, x: h.x, y: h.y, name: h.name, call: calls[h.n] || '' })) : [], names: (ex.detail || []).map((d) => d.s).concat(ex.names || []).filter((n, i, arr) => arr.indexOf(n) === i), tips: ex.tips || [], src: ex.source || null };
 		}),
 	};
+}
+// Measured spawn zones for each hill, ready to draw: for the team holding it (own) and the team breaking it (enemy),
+// the zones that took at least a fifth of that team's respawns (three at most), as [x, y, radius, percent].
+// A side with fewer than three respawns on record is left out; the page marks one with fewer than ten.
+function spawnZones(m) {
+	const d = spawnData.maps[m.slug];
+	if (!d || !has(m, 'hp')) return null;
+	const side = (zs, k) => {
+		const n = zs.reduce((s, z) => s + z[k], 0);
+		if (n < 3) return null;
+		return { n, z: zs.filter((z) => z[k] > 1 && z[k] / n >= 0.2 || z[k] === Math.max(...zs.map((q) => q[k]))).sort((a, b) => b[k] - a[k]).slice(0, 3).map((z) => [z[0], z[1], z[2], Math.round(z[k] / n * 100)]) };
+	};
+	return { src: spawnData.source, respawns: d.respawns, matches: d.matches, hills: Object.keys(d.hills).reduce((o, n) => { o[n] = { own: side(d.hills[n], 3), enemy: side(d.hills[n], 4) }; return o; }, {}) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
 // The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).
@@ -662,7 +677,7 @@ function planner(m, r) {
 			image: m.image ? { url: r + imgVer(m.image.file), small: r + smallMap(m), w: m.image.w, h: m.image.h } : null,
 			hp: m.hp || { hills: [] }, snd: m.snd || null, intel: { hp: (m.intel && m.intel.hp) || [], snd: (m.intel && m.intel.snd) || [] }, sources: m.sources || [], ranked: !!m.ranked, modes: m.modes, hj: m.hj ? { spawns: m.hj.spawns, spike: m.hj.spike, spots: m.hj.spots || [], commStations: m.hj.commStations || [] } : null,
 			callouts: defaultCallouts(m), calloutNames: ex.names || [], tips: ex.tips || [], tipSource: ex.source || null,
-			spawns: off.spawns || [], dom: off.dom || [],
+			spawns: off.spawns || [], dom: off.dom || [], zones: spawnZones(m),
 		},
 		maps: maps.map((x) => ({ slug: x.slug, name: x.name, url: r + 'maps/' + x.slug + '/' })),
 		coaching: roleData.coaching,

@@ -292,6 +292,19 @@ select option { background: #1b2431; }
 .bd-more h3 { margin: 0 0 8px; font-size: 1.1rem; }
 .bd-more ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--muted); }
 
+/* Spawns on the board: blue for the team holding the hill, red for the team breaking it */
+.bd-tools { display: flex; gap: 8px; }
+.bd-spbtn[aria-pressed="false"] { background: transparent; border-color: #3a4a5f; color: var(--muted); }
+.bd .is-a { --sp: #4fc3f7; }
+.bd .is-b { --sp: #ff7a6b; }
+.bd .is-ab { --sp: #dfe8f1; }
+.bd-zones circle { fill: var(--sp); fill-opacity: .14; stroke: var(--sp); stroke-width: 2.5; }
+.bd-zones circle.is-few { stroke-dasharray: 6 9; }
+.bd-sp { position: absolute; transform: translate(-50%, -50%); padding: 3px 6px; border-radius: 5px; background: rgba(14, 19, 26, .86); color: var(--sp); font: 700 .82rem/1 var(--head); white-space: nowrap; pointer-events: none; }
+.bd-sp i { font-style: normal; color: var(--sp); }
+.bd-now .bd-key { display: flex; gap: 14px; width: 100%; font-size: .82rem; }
+.bd-key span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sp); }
+
 /* Squad window */
 .sq-dlg { width: min(96vw, 620px); }
 .sq-dlg .sq-row { padding: 0; }
@@ -398,7 +411,10 @@ select option { background: #1b2431; }
 	.ps-intro .seg button { flex: 1; padding: 8px 6px; white-space: normal; line-height: 1.2; }
 	.bd-mk span { display: none; }
 	.bd-steps[style*="--n:6"] span, .bd-steps[style*="--n:5"] span { display: none; }
-	.bd-role > button { padding: 7px 10px; }
+	.bd-tools { gap: 6px; }
+	.bd-tools .btn { padding: 0 12px; font-size: .9rem; }
+	.bd-sp { padding: 2px 4px; font-size: .74rem; }
+	.bd-role > button { padding: 6px 10px; }
 	.bd-who { font-size: .95rem; }
 	.btn-sm, .chips button.chip, .rg-nav .chip, .lo-tabs button, .pl-cobar button, .pl-steps button, .pl-tabs button { min-height: 44px; }
 	.rg-nav { overflow-x: auto; flex-wrap: nowrap; }

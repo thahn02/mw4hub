@@ -184,6 +184,7 @@ const server = http.createServer((req, res) => {
 		expect(await sp.locator('.bd-role').count() === 4 && (await sp.locator('.bd-side').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
 		expect((await sp.locator('.bd-cls').allInnerTexts()).every((t) => t.trim()), 'match night names each role\u2019s class');
 		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
+		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-sp').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=false]').count() === 1, 'spawns switch off on Match'); await sp.click('[data-bd-spawns]');
 		await sp.locator('[data-rail-map]').last().click(); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + '?map='), 'the side menu switches the map in place');
 		const other = maps.find((m) => m.slug === 'lotus') || maps[0];
 		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' }); await sp.waitForSelector('.bd-steps');
@@ -197,6 +198,8 @@ const server = http.createServer((req, res) => {
 		for (const m of maps) for (const k of m.modes) {
 			await sp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
 			const out = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return [...document.querySelectorAll('.bd-mk,.bd-cs,.bd-dot')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom; }).length; });
+			const sp0 = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(), mk = [...document.querySelectorAll('.bd-mk')].map((e) => e.getBoundingClientRect()), L = [...document.querySelectorAll('.bd-sp')].map((e) => e.getBoundingClientRect()); return { n: L.length, out: L.filter((r) => r.left < f.left - 1 || r.right > f.right + 1 || r.top < f.top - 1 || r.bottom > f.bottom + 1).length, hit: L.filter((r) => mk.some((t) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top)).length }; });
+			expect(sp0.n > 0 && !sp0.out && !sp0.hit, 'spawn labels on ' + m.slug + ' ' + k + ': ' + JSON.stringify(sp0));
 			expect(out === 0, 'match night: ' + out + ' markers outside the frame on ' + m.slug + ' ' + k);
 		}
 		await sp.evaluate((s) => localStorage.setItem('mw4hub:' + s + ':hp', JSON.stringify([{ t: 'route', r: 'ar', p: [[0.4, 0.4], [0.5, 0.5]] }])), other.slug);
@@ -341,7 +344,7 @@ const server = http.createServer((req, res) => {
 		ex3(await p3.locator('.pl-svg .is-ghost').count() === 0, 'no starter before a step is picked');
 		await p3.click('.pl-steps [data-step="1"]');
 		ex3(await p3.locator('.pl-svg .is-ghost').count() === 4, 'starter shows four players on P1');
-		ex3(await p3.locator('.pl-svg .mk-sp[data-sp]').count() === 2, 'hold and break spawn zones on P1');
+		ex3(await p3.locator('.pl-svg .mk-sp[data-sp]').count() === 2 && /HOLD \d+%/.test(await p3.locator('.pl-svg').innerHTML()), 'measured hold and break spawn zones on P1');
 		ex3(await p3.locator('.pl-svg .mk-hill.is-dim').count() === hpMap.hp.hills.length - 2, 'other hills dimmed');
 		await p3.click('[data-show]');
 		for (const k of ['starter', 'spawns', 'callouts']) await p3.locator('.pl-toggle:has([data-layer=' + k + '])').click();

@@ -285,9 +285,14 @@
 		cands.sort(function (a, b) { return dist(a, hl) - dist(b, hl); });
 		var own = cands.filter(function (c) { return dist(c, hl) >= 0.13; })[0] || cands[0], enemy = cands[cands.length - 1];
 		var ov = TEAM.spawns[String(n)] || {};
+		// Measured zones from pro matches replace the estimate wherever there are any.
+		var mz = (MAP.zones && MAP.zones.hills[String(n)]) || {}, pt = function (z) { return { x: z[0], y: z[1], real: true }; };
+		if (mz.own) own = pt(mz.own.z[0]);
+		if (mz.enemy) enemy = pt(mz.enemy.z.filter(function (z) { return dist({ x: z[0], y: z[1] }, own) > 0.02; })[0] || mz.enemy.z[0]);
 		return {
-			own: ov.own ? { x: ov.own[0], y: ov.own[1], set: true } : { x: own.x, y: own.y },
-			enemy: ov.enemy ? { x: ov.enemy[0], y: ov.enemy[1], set: true } : { x: enemy.x, y: enemy.y }
+			zones: mz,
+			own: ov.own ? { x: ov.own[0], y: ov.own[1], set: true } : { x: own.x, y: own.y, real: own.real },
+			enemy: ov.enemy ? { x: ov.enemy[0], y: ov.enemy[1], set: true } : { x: enemy.x, y: enemy.y, real: enemy.real }
 		};
 	}
 
@@ -423,6 +428,14 @@
 	// first, then as many detailed ones as fit; the rest appear as you zoom in. Edit mode shows everything.
 	function declutter() {
 		var k = S.cam.k, edit = S.tool === 'layers', used = [], marks = SC.obj, room = edit || S.vw >= 700 || k > S.kMin * 1.35;
+		// Spawn tags step aside for the markers and for each other, and callouts then keep clear of them.
+		SC.spawn.forEach(function (o) {
+			var x = o.x * k, y0 = o.y * k, y = y0;
+			var hits = function (yy) { return marks.some(function (m) { return Math.abs(m.x * k - x) < 17 + o.w / 2 && Math.abs(m.y * k - yy) < 28; }) || used.some(function (u) { return Math.abs(u.x - x) < (u.w + o.w) / 2 + 2 && Math.abs(u.y - yy) < 24; }); };
+			if (!edit) for (var d = 0; d <= 60; d += 6) { if (!hits(y0 + d)) { y = y0 + d; break; } if (!hits(y0 - d)) { y = y0 - d; break; } }
+			if (y !== y0) o.el.setAttribute('transform', 'translate(' + r2(o.x) + ',' + r2(y / k) + ') scale(' + (1 / k).toFixed(5) + ')');
+			if (S.step) used.push({ x: x, y: y, w: o.w, h: o.h });
+		});
 		SC.call.forEach(function (o) {
 			o.up = 0;
 			if (o.kind === 'hill') marks.forEach(function (m) { var dy = (m.y - o.y) * k; if (Math.abs(m.x - o.x) < 2 && dy > 0 && dy < 29) o.up = 29 - dy; });
@@ -673,10 +686,12 @@
 		starterItems().forEach(function (it) { drawItem(gStart, SC.start, it, -1); });
 	}
 	function spawnMark(x, y, col, label, tipText, which) {
+		var w = Math.max(42, label.length * 6.6 + 12);
 		var g = s('g', { 'class': 'mk mk-sp', 'data-tip': tipText, 'data-sp': which || null });
-		g.appendChild(s('rect', { x: -21, y: -11, width: 42, height: 22, rx: 7, fill: '#11171f', stroke: col, 'stroke-width': 2 }));
+		g.appendChild(s('rect', { x: -w / 2, y: -11, width: w, height: 22, rx: 7, fill: '#11171f', stroke: col, 'stroke-width': 2 }));
 		g.appendChild(s('text', { y: 3.8, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 850, 'letter-spacing': 0.3, fill: col, 'font-family': FONT }, label));
-		gSpawn.appendChild(g); track(SC.spawn, g, x * 1000, y * 1000);
+		gSpawn.appendChild(g);
+		var o = track(SC.spawn, g, x * 1000, y * 1000); o.w = w; o.h = 22;
 	}
 	function renderSpawns() {
 		clear(gSpawn); SC.spawn = [];
@@ -684,16 +699,27 @@
 		var sp = MAP.spawns || [], zones = (S.mode === 'hp' && S.step) ? hillSpawns(S.step) : null;
 		if (zones) {
 			[['own', '#4fc3f7', 'HOLD', 'Likely spawn for the team holding P' + S.step], ['enemy', '#ff5a5a', 'BREAK', 'Likely spawn for the team breaking P' + S.step]].forEach(function (d) {
-				var z = zones[d[0]];
+				var z = zones[d[0]], mz = zones.zones[d[0]], other = d[0] === 'own' ? 'enemy' : 'own';
+				if (mz && !z.set) {
+					mz.z.forEach(function (q, i) {
+						// A zone both teams use is drawn once, by the holding side, with both numbers.
+						var twin = !zones[other].set && zones.zones[other] && zones.zones[other].z.filter(function (t) { return t[0] === q[0] && t[1] === q[1]; })[0];
+						if (twin && d[0] === 'enemy') return;
+						var few = mz.n < 10, c = twin ? '#e5ecf4' : d[1];
+						gSpawn.appendChild(s('circle', { cx: r2(q[0] * 1000), cy: r2(q[1] * 1000), r: r2(q[2] * 1000), fill: c, 'fill-opacity': 0.1, stroke: c, 'stroke-width': 2, 'stroke-dasharray': few ? '3 5' : null, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+						spawnMark(q[0], q[1], c, twin ? 'BOTH ' + q[3] + '/' + twin[3] + '%' : d[2] + ' ' + q[3] + '%', (twin ? 'Both teams spawn here on P' + S.step : (d[0] === 'own' ? 'Team holding' : 'Team breaking') + ' P' + S.step + ' spawns here ' + q[3] + '% of the time') + ' \u00b7 pro matches, ' + mz.n + ' respawns seen' + (few ? ', so a rough guide' : ''), i ? null : d[0]);
+					});
+					return;
+				}
 				gSpawn.appendChild(s('circle', { cx: r2(z.x * 1000), cy: r2(z.y * 1000), r: 62, fill: d[1], 'fill-opacity': 0.09, stroke: d[1], 'stroke-width': 2, 'stroke-dasharray': z.set ? null : '8 7', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
-				spawnMark(z.x, z.y, d[1], d[2], d[3] + (z.set ? ' \u00b7 set by your team' : ' \u00b7 estimate, not confirmed'), d[0]);
+				spawnMark(z.x, z.y, d[1], d[2], d[3] + (z.set ? ' \u00b7 set by your team' : ' \u00b7 estimate, too few respawns seen'), d[0]);
 			});
 		}
 		if (S.mode === 'hj' && S.layers.obj && MAP.hj) return; // Hijack already draws the team spawns as objectives
 		var atk = -1;
 		if (S.mode === 'snd' && MAP.snd && MAP.snd.bomb && sp.length === 2) atk = dist(sp[0], MAP.snd.bomb) <= dist(sp[1], MAP.snd.bomb) ? 0 : 1;
 		sp.forEach(function (q, i) {
-			if (zones && (dist(q, zones.own) < 0.045 || dist(q, zones.enemy) < 0.045)) return;
+			if (zones) return; // with a hill picked, its own spawns are what matters
 			var label = atk < 0 ? 'START' : (i === atk ? 'ATK' : 'DEF');
 			var tipText = (atk < 0 ? 'Team ' + q.team + ' starts here' : (i === atk ? 'Attackers start here' : 'Defenders start here')) + ' \u00b7 official tac map';
 			spawnMark(q.x, q.y, i ? '#ffb38a' : '#9bdcf7', label, tipText);
@@ -1180,7 +1206,8 @@
 		if (notes.length) html += fold('coach', 'Coach notes', '<ul class="pl-notes">' + notes.map(function (n) { return '<li><button type="button" data-fly-xy="' + n.x + ',' + n.y + '">' + esc(n.s) + '</button></li>'; }).join('') + '</ul>');
 		var tips = (D.coaching && D.coaching[S.mode]) || [];
 		if (tips.length) html += fold('tips', esc(modeName()) + ' tips', '<ol class="pl-tips">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>');
-		if (steps().length && S.mode !== 'snd') html += '<p class="muted pl-hint">Pick a ' + (S.mode === 'hp' ? 'hill' : 'side') + ' above the map for its starter setup' + (S.mode === 'hp' ? ' and spawn zones' : '') + '. Starters are a shape to begin from, not real cover' + (S.mode === 'hp' ? ', and dashed spawn zones are estimates' : '') + '.</p>';
+		if (steps().length && S.mode !== 'snd') html += '<p class="muted pl-hint">Pick a ' + (S.mode === 'hp' ? 'hill' : 'side') + ' above the map for its starter setup' + (S.mode === 'hp' ? ' and spawn zones' : '') + '. Starters are a shape to begin from, not real cover' + (S.mode === 'hp' ? '' : '') + '.</p>';
+		if (S.mode === 'hp' && MAP.zones) html += '<p class="muted pl-hint">HOLD is where the team holding the hill spawns, BREAK is where the other team spawns, and BOTH gives the two numbers in that order. Measured from ' + MAP.zones.respawns + ' respawns in ' + MAP.zones.matches + ' pro match' + (MAP.zones.matches === 1 ? '' : 'es') + '. Dashed means few were seen.</p>' + srcLine([MAP.zones.src]);
 		paneEl('intel').innerHTML = html;
 	}
 

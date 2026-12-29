@@ -87,3 +87,7 @@ node build.js && node tools/check-site.js
 ## 6. Report
 
 End with three or four lines: what changed in Warzone, what changed in the competitive classes or rules, and anything you could not read today.
+
+## Spawn zones
+
+Open each `https://compcod.gg/hardpoint/<map>/guide/` page in a browser. If the respawn count at the top has grown, copy the new circles and tables into `tools/compcod-spawns.json` (same format, new `read` date) and run `node tools/import-spawns.js`.
