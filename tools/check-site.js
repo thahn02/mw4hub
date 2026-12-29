@@ -192,6 +192,24 @@ const server = http.createServer((req, res) => {
 		expect((await mapName()) === maps[1].name, 'match night opens on the map used last');
 		expect(await sp.locator('.bd-role').count() === 4 && (await sp.locator('.bd-side').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
 		expect((await sp.locator('.bd-cls').allInnerTexts()).every((t) => t.trim()), 'match night names each role\u2019s class');
+		await sp.goto(base + '?map=rooftops&mode=hp', { waitUntil: 'networkidle' });
+		await sp.click('[data-bd-block]');
+		expect(await sp.locator('.bk-dot').count() === 4 && /Expect them /.test(await sp.locator('[data-bk-out]').innerText()) && await sp.locator('.bd-sp.is-shut').count() > 0, 'block tool: four players, a blocked spawn and a likely one');
+		{
+			const before = await sp.locator('[data-bk-out]').innerText(), dot = await sp.locator('[data-bk-dot=ar]').boundingBox(), top = await sp.locator('.bd-zones .is-top').boundingBox();
+			await sp.mouse.move(dot.x + 17, dot.y + 17); await sp.mouse.down(); await sp.mouse.move(top.x + top.width / 2, top.y + top.height / 2, { steps: 5 }); await sp.mouse.up();
+			const after = await sp.locator('[data-bk-out]').innerText();
+			expect(before !== after && sp.url().startsWith(base + '?map=rooftops'), 'block tool: dragging a player onto the likely spawn changes the answer');
+			await sp.click('[data-bk-reset]'); expect(await sp.locator('[data-bk-out]').innerText() === before, 'block tool: reset');
+			await sp.focus('[data-bk-dot=ar]'); for (let i = 0; i < 12; i++) await sp.keyboard.press('ArrowRight');
+			expect(await sp.locator('[data-bk-out]').innerText() !== before, 'block tool: arrow keys move a player');
+			await sp.click('[data-bk-side=own]'); expect(await sp.locator('[data-bk-side=own].is-on').count() === 1, 'block tool: who holds the hill');
+		}
+		for (const m of maps.filter((x) => x.modes.includes('hp'))) {
+			await sp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'load' }); await sp.click('[data-bd-block]');
+			for (const h of m.hp.hills) { await sp.click('.bd-steps [data-bd-step="' + (h.n - 1) + '"]'); for (const s of ['enemy', 'own']) { await sp.click('[data-bk-side=' + s + ']'); const t = await sp.locator('[data-bk-out]').innerText(); expect(!/undefined|NaN/.test(t) && await sp.locator('.bk-dot').count() === 4, 'block tool on ' + m.slug + ' P' + h.n + ' ' + s); } }
+		}
+		await sp.click('[data-bd-block]'); expect(await sp.locator('.bk-dot').count() === 0 && await sp.locator('.bd-role').count() === 4, 'block tool: Done goes back');
 		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
 		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-sp').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=false]').count() === 1, 'spawns switch off on Match'); await sp.click('[data-bd-spawns]');
 		await sp.locator('[data-rail-map]').last().click(); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + '?map='), 'the side menu switches the map in place');
@@ -448,6 +466,11 @@ const server = http.createServer((req, res) => {
 		await mp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'networkidle' });
 		if (await mp.evaluate(() => document.querySelector('.bd-acts').getBoundingClientRect().bottom > document.querySelector('.tabbar').getBoundingClientRect().top)) problems.push('phone: a match does not fit on one screen: ' + m.slug + ' ' + k);
 	}
+	for (const m of maps.filter((x) => x.modes.includes('hp'))) {
+		await mp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'networkidle' }); await mp.locator('[data-bd-block]').tap();
+		for (let i = 0; i < m.hp.hills.length; i++) { await mp.locator('.bd-steps [data-bd-step="' + i + '"]').tap(); if (await mp.evaluate(() => document.documentElement.scrollWidth > 391)) problems.push('phone: block tool is too wide on ' + m.slug + ' P' + (i + 1)); }
+	}
+	await mp.goto(base, { waitUntil: 'networkidle' });
 	await mp.locator('[data-bd-role=flex]').tap();
 	if (await mp.locator('.bd-det:visible').count() !== 1) problems.push('phone: tapping a player opens the details');
 	await mp.locator('[data-bd-role=ar]').tap();

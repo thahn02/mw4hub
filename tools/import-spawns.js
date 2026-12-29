@@ -27,7 +27,7 @@ for (const slug of Object.keys(raw.maps)) {
 	const err = Math.max(...ps.map((p) => miss(T, p))), loo = Math.max(...ps.map((p, i) => miss(fit(ps.filter((x, j) => j !== i)), p)));
 	if (loo > 0.05) bad++;
 	console.log(slug.padEnd(12) + ' worst hill ' + (err * 100).toFixed(1) + '%, predicted from the others ' + (loo * 100).toFixed(1) + '%');
-	const o = out.maps[slug] = { respawns: src.respawns, matches: src.matches, err: r4(err), hills: {} };
+	const o = out.maps[slug] = { respawns: src.respawns, matches: src.matches, scale: +T.s.toFixed(6), err: r4(err), hills: {} };
 	for (const n of Object.keys(src.hills)) o.hills[n] = src.hills[n][2].split('|').map((z) => { const v = z.split(' ').slice(1).map(Number), q = T.at(v[0], v[1]); return [r4(q[0]), r4(q[1]), r4(v[2] * T.s), v[3], v[4], v[5]]; });
 }
 if (bad) { console.error('A map does not line up; nothing written.'); process.exit(1); }

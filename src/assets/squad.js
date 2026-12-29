@@ -122,7 +122,7 @@
 		var findMap = function (slug) { return D.maps.filter(function (m) { return m.slug === slug; })[0]; };
 		// Whatever was open most recently, on the board or in the planner.
 		var recent = (lastU.t || 0) > (savedM.t || 0) ? { map: lastU.slug, mode: lastU.mode } : savedM;
-		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0, open: '' };
+		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0, open: '', block: false, side: 'enemy', at: {} };
 		var ASPECT = 1.28;
 		var planUrl = function (brief) { return root + 'maps/' + st.map.slug + '/?mode=' + st.mode + (brief ? '&view=brief' : ''); };
 		var stepsFor = function (m, mode) {
@@ -168,6 +168,86 @@
 			});
 			return '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true">' + svg + '</svg>' + tags;
 		};
+		// ---------- blocking spawns: drag your four players, see which enemy spawns close and which stay open ----------
+		// A player closes a spawn zone when close enough (measured in pro games); farther out it only gets less likely.
+		var blocking = function () { return st.block && st.mode === 'hp' && !!st.map.block; };
+		var gap = function (p, z) { return Math.hypot(p.x - z.x, p.y - z.y); };
+		var blockZones = function (m, step) {
+			var col = st.side === 'enemy' ? 4 : 3, all = (m.block.all[step.key] || []).map(function (z) { return { x: z[0], y: z[1], r: z[2], n: z[col] }; }), sum = all.reduce(function (s, z) { return s + z.n; }, 0);
+			var use = all.filter(function (z) { return z.n && z.n / sum >= 0.07; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 7);
+			use.sum = sum;
+			return use;
+		};
+		var place = function (m, p) {
+			var best = null, d = 0.17;
+			m.block.places.forEach(function (c) { var g = Math.hypot(c[1] - p.x, c[2] - p.y); if (g < d) { d = g; best = c[0]; } });
+			if (best) return (d < 0.09 ? 'at ' : 'near ') + best;
+			var a = m.area, fx = (p.x - a[0]) / (a[2] - a[0]), fy = (p.y - a[1]) / (a[3] - a[1]), v = fy < 0.36 ? 'top' : fy > 0.64 ? 'bottom' : '', s = fx < 0.36 ? 'left' : fx > 0.64 ? 'right' : '';
+			return 'at the ' + ((v + ' ' + s).trim() || 'middle') + ' of the map';
+		};
+		// Where the players start: the Second SMG on the hill, two beside it, and the Main AR on the enemy's closest regular spawn.
+		var spots = function (m, step) {
+			var id = m.slug + step.key + st.side;
+			if (st.at[id]) return st.at[id];
+			var zs = blockZones(m, step), hill = { x: step.x, y: step.y }, near = zs.filter(function (z) { return z.n / zs.sum >= 0.12 && gap(z, hill) > m.block.range[0]; }).sort(function (a, b) { return gap(a, hill) - gap(b, hill); })[0] || zs[0] || hill;
+			var a = m.area, fit = function (p) { return { x: Math.max(a[0] + 0.03, Math.min(a[2] - 0.03, p.x)), y: Math.max(a[1] + 0.03, Math.min(a[3] - 0.03, p.y)) }; };
+			return (st.at[id] = { ar: fit(near), flex: fit({ x: hill.x - 0.07, y: hill.y + 0.05 }), entry: fit({ x: hill.x + 0.07, y: hill.y + 0.05 }), sub: fit({ x: hill.x, y: hill.y - 0.055 }) });
+		};
+		var readBlock = function (m, step) {
+			var at4 = spots(m, step), R = m.block.range, rate = m.block.rate, zs = blockZones(m, step);
+			zs.forEach(function (z) {
+				z.d = Math.min.apply(null, D.roles.map(function (r) { return gap(at4[r.key], z); }));
+				z.shut = z.d < R[0];
+				z.score = z.shut ? 0 : z.n * rate[z.d < R[1] ? 1 : z.d < R[2] ? 2 : 3];
+			});
+			var open = zs.filter(function (z) { return !z.shut; }).sort(function (a, b) { return b.score - a.score; });
+			return { zones: zs, open: open, shut: zs.filter(function (z) { return z.shut; }) };
+		};
+		var blockPanel = function (m, step) {
+			var tips = (m.block.tips[step.key] || []).concat(m.block.tips.all || []);
+			return '<div class="bk"><div class="seg" role="tablist" aria-label="Who has the hill">' + [['enemy', 'We hold it'], ['own', 'They hold it']].map(function (x) { return '<button type="button" role="tab" data-bk-side="' + x[0] + '" class="' + (st.side === x[0] ? 'is-on' : '') + '" aria-selected="' + (st.side === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+				'<div class="bk-out" data-bk-out aria-live="polite"></div><p class="bk-hint">Drag your players. Each one closes the enemy spawns whose middle is inside their ring. Your Main AR starts on the closest spawn they use often. <button type="button" class="bk-link" data-bk-reset>Reset</button></p>' +
+				(tips.length ? '<div class="bk-tips"><h4>What coaches and casters say</h4><ul>' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '') +
+				'<p class="bk-src">An estimate from pro matches, not a guarantee. <a href="' + esc(m.zones.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.zones.src.label) + '</a></p></div>';
+		};
+		var drawBlock = function (keepDots) {
+			var m = st.map, step = stepsFor(m, 'hp')[st.step], at4 = spots(m, step), b = readBlock(m, step), box = bd.querySelector('[data-bk-map]'), squad = readSquad();
+			if (!keepDots) box.innerHTML = '<svg class="bd-zones" viewBox="0 0 1000 1000" aria-hidden="true"></svg><div data-bk-tags></div>' + D.roles.map(function (r) {
+				var n = playersFor(squad, r.key).map(function (p) { return p.n; }).join(' & ');
+				return '<button type="button" class="bk-dot" data-bk-dot="' + esc(r.key) + '" style="--role:' + esc(r.color) + '" aria-label="' + esc((n ? n + ', ' : '') + r.name + '. Drag, or use the arrow keys.') + '">' + esc(r.short) + '</button>';
+			}).join('');
+			D.roles.forEach(function (r) { var e = box.querySelector('[data-bk-dot="' + r.key + '"]'), p = at4[r.key]; e.style.left = (p.x * 100).toFixed(2) + '%'; e.style.top = (p.y * 100).toFixed(2) + '%'; });
+			var k = function (v) { return (v * 1000).toFixed(0); };
+			box.querySelector('svg').innerHTML = D.roles.map(function (r) { var p = at4[r.key]; return '<circle class="bk-ring" cx="' + k(p.x) + '" cy="' + k(p.y) + '" r="' + k(m.block.range[0]) + '" style="--sp:' + esc(r.color) + '"/>'; }).join('') +
+				b.zones.map(function (z) { return '<circle class="' + (z.shut ? 'is-shut' : 'is-b') + (z === b.open[0] ? ' is-top' : '') + '" cx="' + k(z.x) + '" cy="' + k(z.y) + '" r="' + k(z.r) + '"/>'; }).join('');
+			box.querySelector('[data-bk-tags]').innerHTML = b.open.slice(0, 2).map(function (z, i) { return '<span class="bd-sp is-b" style="' + at({ x: Math.max(m.area[0] + 0.07, Math.min(m.area[2] - 0.07, z.x)), y: Math.max(m.area[1] + 0.03, Math.min(m.area[3] - 0.03, z.y)) }) + '">' + (i ? 'Next' : 'Likely') + '</span>'; }).join('') + b.shut.map(function (z) { var under = D.roles.some(function (r) { return Math.abs(at4[r.key].x - z.x) < 0.09 && Math.abs(at4[r.key].y - z.y) < 0.06; }), y = z.y + (under ? 0.075 : 0); if (y > m.area[3] - 0.03) y = z.y - 0.075; return '<span class="bd-sp is-shut" style="' + at({ x: Math.max(m.area[0] + 0.07, Math.min(m.area[2] - 0.07, z.x)), y: y }) + '">Blocked</span>'; }).join('');
+			var bare = function (n) { return n.replace(/^(at|near) /, ''); };
+			var names = function (zs) { return zs.map(function (z) { return place(m, z); }).filter(function (n, i, a) { return a.map(bare).indexOf(bare(n)) === i; }); };
+			var open = names(b.open.slice(0, 2)), shut = names(b.shut).filter(function (n) { return open.map(bare).indexOf(bare(n)) < 0; });
+			bd.querySelector('[data-bk-out]').innerHTML = (b.open.length ? '<p><b>Expect them ' + esc(open[0]) + '</b>' + (open[1] ? ', then ' + esc(open[1]) : '') + '.</p>' : '<p><b>Every regular spawn is closed.</b> They will come back somewhere unusual.</p>') +
+				'<p>' + (shut.length ? 'Blocked: ' + esc(shut.join(', ').replace(/(^|, )at /g, '$1')) + '.' : 'Nothing is blocked yet.') + '</p>' + (b.zones.sum < 10 ? '<p class="muted">Only ' + b.zones.sum + ' respawns on record here, so a rough guide.</p>' : '');
+		};
+		var moveDot = function (key, x, y) {
+			var m = st.map, a = m.area, p = spots(m, stepsFor(m, 'hp')[st.step])[key];
+			p.x = Math.max(a[0] + 0.02, Math.min(a[2] - 0.02, x)); p.y = Math.max(a[1] + 0.02, Math.min(a[3] - 0.02, y));
+			drawBlock(true);
+		};
+		bd.addEventListener('pointerdown', function (e) {
+			var d = blocking() && e.target.closest('[data-bk-dot]');
+			if (!d) return;
+			d.setPointerCapture(e.pointerId);
+			var box = bd.querySelector('.bd-plane').getBoundingClientRect(), r = d.getBoundingClientRect(), ox = e.clientX - (r.left + r.width / 2), oy = e.clientY - (r.top + r.height / 2);
+			var move = function (ev) { moveDot(d.getAttribute('data-bk-dot'), (ev.clientX - ox - box.left) / box.width, (ev.clientY - oy - box.top) / box.height); };
+			var up = function () { d.removeEventListener('pointermove', move); d.removeEventListener('pointerup', up); d.removeEventListener('pointercancel', up); };
+			d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+		});
+		bd.addEventListener('keydown', function (e) {
+			var d = blocking() && e.target.closest('[data-bk-dot]'), v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+			if (!d || !v) return;
+			e.preventDefault();
+			var key = d.getAttribute('data-bk-dot'), p = spots(st.map, stepsFor(st.map, 'hp')[st.step])[key];
+			moveDot(key, p.x + v[0] * 0.02, p.y + v[1] * 0.02);
+		});
 		renderBoard = function () {
 			var m = st.map;
 			if (m.modes.indexOf(st.mode) < 0) st.mode = m.modes[0];
@@ -176,16 +256,16 @@
 			var step = steps[st.step], plan = ls('mw4hub:' + m.slug + ':' + mode, []);
 			plan = Array.isArray(plan) ? plan : [];
 			// The map's name is the map picker.
-			var h = '<div class="bd-main"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
+			var h = '<div class="bd-main' + (blocking() ? ' is-block' : '') + '"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
 				'<div class="seg bd-modes" role="tablist" aria-label="Mode">' + m.modes.map(function (k) { return '<button type="button" role="tab" data-bd-mode="' + k + '" class="' + (k === mode ? 'is-on' : '') + '" aria-selected="' + (k === mode) + '">' + esc(D.modes[k]) + '</button>'; }).join('') + '</div>' +
 				'<div class="bd-tools"><button type="button" class="btn bd-spbtn" data-bd-spawns aria-pressed="' + spawnsOn() + '">Spawns</button><button type="button" class="btn" data-open-squad>Squad</button></div></div>';
-			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + (spawnsOn() ? spawnHtml(m, mode, step) : '') + planSvg(plan, step) +
+			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + (blocking() ? '' : spawnsOn() ? spawnHtml(m, mode, step) : '') + (blocking() ? '<div data-bk-map></div>' : planSvg(plan, step)) +
 				(mode === 'snd' && m.bomb ? '<span class="bd-dot" style="' + at(m.bomb) + '" title="Bomb spawn"></span>' : '') +
 				(mode === 'hj' ? m.comms.map(function (c, i) { return '<span class="bd-cs" style="' + at(c) + ';--c:' + (i ? '#ff6b4a' : '#4fc3f7') + '" title="Comm Station">CS</span>'; }).join('') : '') +
 				steps.map(function (s, i) { return '<button type="button" class="bd-mk' + (i === st.step ? ' is-on' : '') + '" data-bd-step="' + i + '" style="' + at(s) + '" aria-label="' + esc(s.title) + '"><b>' + esc(s.short) + '</b>' + (mode === 'hp' ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') +
 				'</div></div>';
 			h += '<div class="bd-steps" style="--n:' + steps.length + '" role="group" aria-label="Steps">' + steps.map(function (s, i) { return '<button type="button" data-bd-step="' + i + '" class="' + (i === st.step ? 'is-on' : '') + '" aria-pressed="' + (i === st.step) + '"><b>' + esc(s.tag) + '</b>' + (s.name ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
-			h += '<aside class="bd-side"><div class="bd-now"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding team</span><span class="is-b">Breaking team</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + '</div><div class="bd-roles">' + D.roles.map(function (r) {
+			h += '<aside class="bd-side"><div class="bd-now' + (mode === 'hp' && m.block ? ' has-block' : '') + '"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p>' + (blocking() ? '<p class="bd-key"><span class="is-b">Open</span><span class="is-shut">Blocked</span></p>' : mode === 'hp' && spawnsOn() && m.zones ? '<p class="bd-key">Spawns: <span class="is-a">Holding</span><span class="is-b">Breaking</span></p>' : '') + (mode === 'hj' && spawnsOn() ? '<p class="bd-key"><span class="bd-plain">Starting spawns shown. <a href="https://spawnread.com/maps/' + esc(m.slug) + '/" target="_blank" rel="noopener nofollow">Respawns on Spawn Read</a></span></p>' : '') + (mode === 'hp' && m.block ? '<button type="button" class="btn bd-blockbtn' + (st.block ? ' btn-primary' : '') + '" data-bd-block aria-pressed="' + st.block + '">' + (st.block ? 'Done' : 'Block spawns') + '</button>' : '') + '</div>' + (blocking() ? blockPanel(m, step) : '<div class="bd-roles">' + D.roles.map(function (r) {
 				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0], on = st.open === r.key;
 				var cls = pre ? 'Class ' + pre.pick.n + ', ' + pre.pick.weapon : (b ? b.weapon : '');
 				var link = function (id, text) { return '<a href="' + root + 'ranked-loadouts/#' + esc(id) + '">' + esc(text.replace(/ \u00b7 /g, ', ')) + '</a>'; };
@@ -194,7 +274,7 @@
 					(on ? '<div class="bd-det"><ul>' + (jobs.length ? jobs.map(function (j) { return '<li><b>' + esc(j.job) + '.</b> ' + esc(j.what) + '</li>'; }).join('') : '<li>' + esc((r.jobs[mode] || [])[0] || r.summary) + '</li>') + '</ul><p>' +
 						(pre ? link(pre.pick.id, 'Class ' + pre.pick.n + ', ' + pre.pick.label) + link(pre.alt.id, 'Or class ' + pre.alt.n + ', ' + pre.alt.label) : '') + (b ? link(b.id, (pre ? 'CMG: ' : '') + b.weapon + ', ' + b.label) : '') +
 						'<a href="' + root + 'roles/#role-' + esc(r.key) + '">How to play ' + esc(r.name) + '</a></p></div>' : '') + '</div>';
-			}).join('') + '</div><div class="bd-acts"><a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a><a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit plan' : 'Draw a plan') + '</a><a class="btn" href="' + esc(planUrl(true)) + '">Full screen</a></div></aside>';
+			}).join('') + '</div><div class="bd-acts"><a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a><a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit plan' : 'Draw a plan') + '</a><a class="btn" href="' + esc(planUrl(true)) + '">Full screen</a></div>') + '</aside>';
 			var list = function (xs) { return '<ul>' + xs.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>'; }, coach = (D.coaching[mode] || []).slice(0, 4);
 			var team = ls('mw4hub:' + m.slug + ':team', null), custom = team && Array.isArray(team.callouts) ? team.callouts.length : 0;
 			h += '<details class="bd-more"' + (st.more ? ' open' : '') + '><summary>Team rules, map notes, spawns and callouts</summary><div><section><h3>Team rules</h3>' + (coach.length ? list(coach) : '<p class="muted">Hijack is new. See the <a href="' + root + 'roles/#mode-hj">role guide</a> for the early read.</p>') + '</section>' +
@@ -204,9 +284,9 @@
 				(custom ? '<p class="muted">Your team has ' + custom + ' callouts of its own on this map. They show in full screen.</p>' : '') + (m.src ? '<a class="lo-src" href="' + esc(m.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.src.label) + '</a>' : '') + '</section></div></details>';
 			Array.prototype.forEach.call(document.querySelectorAll('[data-rail-map]'), function (a) { var cur = a.getAttribute('data-rail-map') === m.slug; a.classList.toggle('is-active', cur); if (cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 			var f = document.activeElement, sel = null;
-			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-bd-spawns', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
+			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-bd-spawns', 'data-bd-block', 'data-bk-side', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
 			bd.innerHTML = h;
-			settle();
+			if (blocking()) drawBlock(); else settle();
 			if (sel) { var again = bd.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
 		};
 		// Spawn labels step up or down to stay clear of the hill markers and each other.
@@ -226,6 +306,11 @@
 		};
 		bd.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
+			if (blocking() && b && b.hasAttribute('data-bk-dot')) return;
+			if (!b && blocking()) return;
+			if (b && b.hasAttribute('data-bd-block')) { st.block = !st.block; renderBoard(); return; }
+			if (b && b.hasAttribute('data-bk-side')) { st.side = b.getAttribute('data-bk-side'); renderBoard(); return; }
+			if (b && b.hasAttribute('data-bk-reset')) { delete st.at[st.map.slug + stepsFor(st.map, 'hp')[st.step].key + st.side]; drawBlock(); return; }
 			if (!b) { if (e.target.closest('.bd-stage')) location.href = planUrl(true); return; } // tapping the map itself opens it full screen
 			if (b.hasAttribute('data-bd-spawns')) { var lp = ls(LAYERS, {}) || {}; lp.spawns = !spawnsOn(); lsSet(LAYERS, lp); renderBoard(); return; }
 			if (b.hasAttribute('data-bd-role')) { var rk = b.getAttribute('data-bd-role'); st.open = st.open === rk ? '' : rk; renderBoard(); return; }

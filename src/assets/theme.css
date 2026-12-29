@@ -235,7 +235,7 @@ select option { background: #1b2431; }
 
 /* The map board */
 .home-board { padding-top: 16px; display: grid; gap: 24px; }
-.bd { display: grid; gap: 16px; }
+.bd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .bd-main { min-width: 0; }
 .bd-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 10px; }
 .bd-modes { grid-column: 1 / -1; grid-row: 2; display: flex; }
@@ -305,6 +305,34 @@ select option { background: #1b2431; }
 .bd-now .bd-key { display: flex; gap: 14px; width: 100%; font-size: .82rem; }
 .bd-key .bd-plain a { text-decoration: underline; text-underline-offset: 2px; }
 .bd-key span:not(.bd-plain)::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sp); }
+
+/* Blocking spawns */
+.bd-main, .bd-side { min-width: 0; }
+.bd-now.has-block p:not(.bd-key) { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-key { white-space: nowrap; }
+.bd-now.has-block { position: relative; padding-right: 132px; min-height: 44px; align-content: center; }
+.bd-blockbtn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0 12px; font-size: .9rem; white-space: nowrap; }
+.bd-blockbtn:hover { transform: translateY(-50%); }
+.bd .is-shut { --sp: #8b9db1; }
+.is-block .bd-stage { cursor: default; }
+.is-block .bd-mk:not(.is-on) { display: none; }
+.is-block .bd-mk.is-on { pointer-events: none; z-index: 1; }
+.bd-zones .bk-ring { fill-opacity: .05; stroke-width: 1.5; stroke-opacity: .55; }
+.bd-zones .is-shut { stroke-dasharray: 8 8; fill-opacity: .05; }
+.bd-zones .is-top { fill-opacity: .32; stroke-width: 4; }
+.bk-dot { position: absolute; z-index: 4; width: 34px; height: 34px; padding: 0; transform: translate(-50%, -50%); border: 2px solid #0e131a; border-radius: 50%; background: var(--role); color: #0e131a; font: 700 .85rem/1 var(--head); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bk-dot::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+.bk-dot:active { cursor: grabbing; }
+.bk { display: grid; gap: 10px; }
+.bk .seg { display: flex; }
+.bk .seg button { flex: 1; }
+.bk p { margin: 0; }
+.bk-out { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; background: #1b2431; }
+.bk-out b { font-weight: 600; }
+.bk-hint, .bk-src { font-size: .88rem; color: var(--muted); }
+.bk-link { padding: 4px; border: 0; background: none; color: #bcd2e8; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.bk-tips h4 { margin: 4px 0 6px; font-size: .95rem; }
+.bk-tips ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: .92rem; color: var(--muted); }
 
 /* Squad window */
 .sq-dlg { width: min(96vw, 620px); }
@@ -433,6 +461,9 @@ select option { background: #1b2431; }
 	.bd-modes { grid-column: auto; grid-row: auto; justify-self: start; }
 	.bd-modes button { padding: 8px 13px; }
 	.bd-roles { grid-template-columns: minmax(0, 1fr); }
+	.bd-now.has-block { padding-right: 0; }
+	.bd-now.has-block p:not(.bd-key) { flex: 0 1 auto; white-space: normal; }
+	.bd-blockbtn, .bd-blockbtn:hover { position: static; transform: none; width: 100%; margin-top: 8px; min-height: 40px; }
 	.bd-stage, .bd-steps { width: min(100%, calc((100vh - 200px) * 1.28)); }
 }
 @media (min-width: 1100px) {

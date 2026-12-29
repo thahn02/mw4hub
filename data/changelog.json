@@ -6,6 +6,10 @@
    "items": [
     {
      "area": "Maps",
+     "text": "New: block spawns. On Match, open a Hardpoint map, press Block spawns and drag your four players around. You see which enemy spawns that closes and where to expect them next, with coaches' tips for the hill."
+    },
+    {
+     "area": "Maps",
      "text": "Hardpoint maps now show real spawns. Pick a hill on Match or in the planner to see where the team holding it and the team breaking it come back, and how often, measured from pro matches by compcod.gg. These replace our estimates."
     },
     {

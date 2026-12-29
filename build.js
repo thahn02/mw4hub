@@ -42,6 +42,7 @@ const ageDays = (iso) => (iso ? Math.floor((Date.parse(TODAY) - Date.parse(iso))
 const pages = read('pages.json');
 const changelog = read('changelog.json');
 const spawnData = read('spawn-zones.json');
+const blockData = read('spawn-blocks.json');
 
 // ---------- helpers ----------
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
@@ -624,7 +625,7 @@ function teamData() {
 		coaching: roleData.coaching || {},
 		maps: maps.map((m) => {
 			const ex = extras[m.slug] || {}, calls = ex.hillCalls || {};
-			return { zones: spawnZones(m), spawns: (m.official && m.official.spawns) || [], area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
+			return { zones: spawnZones(m), block: blockInfo(m), spawns: (m.official && m.official.spawns) || [], area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
 				 sites: has(m, 'snd') && m.snd ? m.snd.sites : [], bomb: (m.snd && m.snd.bomb) || null, spots: (m.hj && m.hj.spots) || [], comms: (m.hj && m.hj.commStations) || [], slug: m.slug, name: m.name, modes: m.modes, img: smallMap(m), hills: has(m, 'hp') ? ((m.hp && m.hp.hills) || []).map((h) => ({ n: h.n, x: h.x, y: h.y, name: h.name, call: calls[h.n] || '' })) : [], names: (ex.detail || []).map((d) => d.s).concat(ex.names || []).filter((n, i, arr) => arr.indexOf(n) === i), tips: ex.tips || [], src: ex.source || null };
 		}),
 	};
@@ -641,6 +642,12 @@ function spawnZones(m) {
 		return { n, z: zs.filter((z) => z[k] > 1 && z[k] / n >= 0.2 || z[k] === Math.max(...zs.map((q) => q[k]))).sort((a, b) => b[k] - a[k]).slice(0, 3).map((z) => [z[0], z[1], z[2], Math.round(z[k] / n * 100)]) };
 	};
 	return { src: spawnData.source, respawns: d.respawns, matches: d.matches, hills: Object.keys(d.hills).reduce((o, n) => { o[n] = { own: side(d.hills[n], 3), enemy: side(d.hills[n], 4) }; return o; }, {}) };
+}
+// The spawn-blocking tool: every zone of each hill, how close a player must be to close one, names for places, and tips.
+function blockInfo(m) {
+	const d = spawnData.maps[m.slug];
+	if (!d || !has(m, 'hp')) return null;
+	return { all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
 // The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).
