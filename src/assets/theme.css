@@ -424,9 +424,12 @@ select option { background: #1b2431; }
 }
 @media (min-width: 900px) {
 	.bd { grid-template-columns: minmax(0, 1fr) 310px; column-gap: 20px; }
-	.bd-top { grid-template-columns: auto 1fr auto; gap: 16px; }
+	.bd-top { display: flex; flex-wrap: wrap; gap: 8px 12px; } /* wraps rather than cutting the map's name */
+	.bd-top .mappick { flex: none; }
+	.bd-tools { margin-left: auto; }
+	.bd-tools .btn { padding: 0 14px; }
 	.bd-modes { grid-column: auto; grid-row: auto; justify-self: start; }
-	.bd-modes button { padding: 8px 16px; }
+	.bd-modes button { padding: 8px 13px; }
 	.bd-roles { grid-template-columns: minmax(0, 1fr); }
 	.bd-stage, .bd-steps { width: min(100%, calc((100vh - 200px) * 1.28)); }
 }

@@ -159,6 +159,15 @@ const server = http.createServer((req, res) => {
 		exc(await n('.pl-svg .co') === det + 1, 'and they are not added twice');
 		await cc.close();
 	}
+	for (const w of [390, 820, 1009, 1200, 1366]) {
+		const wc = await browser.newContext({ viewport: { width: w, height: 800 } }), wp = await wc.newPage();
+		for (const m of maps) {
+			await wp.goto(base + '?map=' + m.slug + '&mode=' + m.modes[0], { waitUntil: 'networkidle' });
+			const bad = await wp.locator('.bd-top select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 < Math.floor(c.measureText(e.selectedOptions[0].text).width) || document.documentElement.scrollWidth > innerWidth; });
+			if (bad) problems.push('map name cut off or page too wide: ' + m.slug + ' at ' + w);
+		}
+		await wc.close();
+	}
 	// Squad: names live on the device, each named player gets a card, and the squad travels by link.
 	{
 		const sc = await browser.newContext({ viewport: { width: 1360, height: 900 } });
