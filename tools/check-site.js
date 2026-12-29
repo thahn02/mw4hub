@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
 	await shot('home', true);
 	// Every internal link on every top page resolves.
 	const seen = new Set();
-	for (const p of ['', 'maps/', 'updates/', 'live/', 'playbook/', 'log/', 'stats/', 'stats/?demo=1', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
+	for (const p of ['', 'maps/', 'updates/', 'live/', 'playbook/', 'log/', 'stats/', 'stats/?demo=1', 'review/', 'review/?demo=1', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
 		await go(p);
 		for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href))) if (href.startsWith(base)) seen.add(href.split('#')[0]);
 		await shot(p.replace(/\//g, '') || 'index', true);

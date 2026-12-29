@@ -15,7 +15,7 @@ Static site for a small group of Modern Warfare 4 players. Live at https://thahn
 node build.js && node tools/check-site.js
 ```
 
-If anything about the live match or playbook changed, also run `node tools/test-live.js && node tools/check-live.js` (the team part of the second needs `npm i peer` somewhere on NODE_PATH). If My stats changed, run `node tools/test-stats.js && node tools/check-stats.js`.
+If anything about the live match or playbook changed, also run `node tools/test-live.js && node tools/check-live.js` (the team part of the second needs `npm i peer` somewhere on NODE_PATH). If My stats changed, run `node tools/test-stats.js && node tools/check-stats.js`. If Game review or team sharing changed, run `node tools/test-review.js && node tools/check-review.js` (its recordings part needs ffmpeg with libvpx).
 
 `check-site.js` opens every page in headless Chromium (Playwright) and exercises the planner, filters and share links. It must print "All checks passed."
 
@@ -54,6 +54,12 @@ If anything about the live match or playbook changed, also run `node tools/test-
   - Five-minute checks are built and tested but have no provider, so the page says there is nothing to check. The test provider lives only in `?demo=1` and the tests.
   - Sharing is device to device with per-person approval, checked by the owner's device on every answer. Private by default. No player's stats, name or ID ever go in the repo.
   - `docs/stats-metrics.md` and the import templates are written by the build from the engine.
+- Game review (`/review/`, tab of Log, 2026-12-29). `docs/game-review.md` is the full description: what Theater offers, the capture guide, conventions, storage, tests and measured results. `review-engine.js` is the rules with no page code, `review-vision.js` the minimap reading, `review.js` the page, `review.css` the styles, `tools/review-fixture.js` the made-up match used by the tests and the demo.
+  - Nothing here has been checked on real MW4 footage. Never say or imply it has until a real recording has been measured, and keep made-up matches in the demo and tests.
+  - The site does not open the game or read replay files. Recordings are read on the device and never uploaded or stored.
+  - On this tab controls are green, because blue is always our team and red always the enemy. A coach's drawing is white and dash-dotted, never a team colour.
+  - A route belongs to one life and is never joined across a death. Facing is stored on its own; unknown facing draws no arrow. A fix is laid over the readings and can be undone.
+  - Sharing reuses `stats-share.js` on its own channel (`chan: 'v'`), with the same people and a `review` tick. A review must also be marked shared.
 - Match Log (`/log/`, `src/assets/log.js`): matches live in `localStorage` key `mw4hub:log` (`[{id, d, m, k, u, t, n}]`) and travel by link (`#l=` payload, merged by id).
 - Label declutter: `declutter()` in `planner.js` hides callouts that would overlap at the current zoom (hill names first, then main, then detailed) and holds detailed ones back on narrow screens until you zoom in. Edit mode shows all.
 - Maps: edit `data/maps.json`. Coordinates run 0 to 1 from the top-left of the minimap. `hp.hills[{n, name, x, y}]` in rotation order; `snd.sites[{id: A|B, x, y}]` plus `snd.bomb`; `intel.hp` and `intel.snd` are official routes and notes in the planner's item format.

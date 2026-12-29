@@ -6,6 +6,10 @@
    "items": [
     {
      "area": "Log",
+     "text": "New: Game review. Add recordings of each player’s view from Theater and the match is rebuilt on the map: pause, scrub, follow one player, fix mistakes, and leave notes that open the same moment for teammates. Not yet checked on real game footage. Try the demo first."
+    },
+    {
+     "area": "Log",
      "text": "New: My stats. Bring in every MW4 match from Activision’s own data download, read a scoreboard picture, or type a match in. See your session, K/D, maps and trends, and pick which teammates can see them."
     },
     {

@@ -66,5 +66,11 @@
   "tab": "My Stats",
   "lead": "Your own matches, K/D, hill time and trends, from Activision’s data download, scoreboard pictures or typed in, shared only with the teammates you pick.",
   "quiet": true
+ },
+ "review": {
+  "title": "Log",
+  "tab": "Game Review",
+  "lead": "Rebuild a match on the map from recordings of each player’s view, pause on any moment, and talk it through with your team.",
+  "quiet": true
  }
 }

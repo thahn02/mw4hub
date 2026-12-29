@@ -91,7 +91,7 @@ const NAV = [
 	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'live'],
 ];
 // Pages that share a menu item are tabs of each other.
-const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], log: [['log', 'Match log'], ['stats', 'My stats']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
+const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], log: [['log', 'Match log'], ['stats', 'My stats'], ['review', 'Game review']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
 const sectionTabs = (key, slug) => '<nav class="seg sec-tabs" aria-label="In this section">' + SECTION_TABS[key].map(([s, label]) => '<a href="../' + s + '/"' + (s === slug ? ' class="is-on" aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>\n';
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
 const ICO = {
@@ -111,7 +111,7 @@ const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function layout(o) {
 	const r = o.base !== undefined ? o.base : up(o.depth);
 	const url = (slug) => (slug ? r + slug + '/' : r);
-	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : [], o.stats ? ['stats.css'] : []);
+	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : [], o.stats ? ['stats.css'] : [], o.review ? ['review.css'] : []);
 	const on = (key) => (o.active === key ? ' class="is-active" aria-current="page"' : '');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
@@ -599,6 +599,7 @@ function credits() {
 		['compcod.gg', 'https://compcod.gg/hardpoint/guide/', 'Hardpoint spawn zones, measured from respawns in pro match broadcasts, with how often each was used.'],
 		['Activision privacy portal', 'https://support.activision.com/privacy', 'The official data download that My stats can read. Each player asks for their own.'],
 		['skill_report (GitHub)', 'https://github.com/hillpd/skill_report', 'Showed the layout of the match table in Activision\u2019s download, and which two maps it names wrongly (MIT).'],
+		['Theater mode (Activision)', 'https://www.callofduty.com/', 'Game review is built for recordings players make themselves from Theater. The site does not open the game or read its replay files.'],
 		['Tesseract.js', 'https://github.com/naptha/tesseract.js', 'Reads scoreboard pictures on your own device (Apache 2.0).'],
 		['PeerJS', 'https://peerjs.com/', 'The free relay and open-source code (MIT) that let teammates\u2019 phones connect to each other in a live match.'],
 		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
@@ -696,6 +697,19 @@ function logPage() {
 // Player stats (stats-engine.js, stats-share.js, stats.js).
 function statsPage() {
 	return '<div data-stats data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use your stats.</p></noscript></div>\n<script type="application/json" id="mw4-stats-data">' + jsonForScript({ maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })), roles: roleData.roles.map((r) => ({ key: r.key, name: r.name })), providers: statsProviders.providers }) + '</script>';
+}
+// Game review (review-engine.js, review-vision.js, review.js).
+const REVIEW_GUIDE = [
+	'In Modern Warfare 4, open Theater and pick the finished match.',
+	'For each player Theater lets you watch, switch to their first-person view and play the match from the very start.',
+	'Record the screen while it plays: the Create or Capture button on a console, or OBS or the GPU recorder on PC. One file per player, named after the player.',
+	'Keep the HUD on, with the minimap and kill feed in view. Use the same HUD layout for every recording.',
+	'Let it run to the end without pausing, rewinding or changing speed. If you have to, note where, and mark it as a cut.',
+	'Optional: one more pass with the free camera from above, to check positions against.',
+	'Add the files here, say whose view each one is, set up the first one, then press Read.',
+];
+function reviewPage() {
+	return '<div data-review data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use game review.</p></noscript></div>\n<script type="application/json" id="mw4-review-data">' + jsonForScript({ guide: REVIEW_GUIDE, maps: maps.filter((m) => m.modes.length).map((m) => ({ slug: m.slug, name: m.name, img: '../' + smallMap(m), modes: m.modes, hills: has(m, 'hp') ? m.hp.hills.map((h) => ({ x: h.x, y: h.y })) : [] })), demo: { slug: 'demo', name: liveDemo.name, img: '', modes: ['hp'], hills: liveDemo.hills.map((h) => ({ x: h[0], y: h[1] })) } }) + '</script>';
 }
 function defaultCallouts(m) {
 	const ex = extras[m.slug] || {}, calls = ex.hillCalls || {}, off = m.official || {}, out = [];
@@ -804,6 +818,16 @@ blockInfoAll();
 write('live/index.html', standardPage('live', livePage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'live.js'] }));
 write('playbook/index.html', standardPage('playbook', playbookPage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'playbook.js'] }));
 write('log/index.html', standardPage('log', logPage(), { tabs: 'log', scripts: ['log.js'] }));
+write('review/index.html', standardPage('review', reviewPage(), { active: 'log', tabs: 'log', stats: true, review: true, scripts: ['stats-engine.js', 'stats-share.js', 'review-engine.js', 'review-vision.js', 'review.js'] }));
+{
+	// The made-up demo match and the track file template, both made from the same code the tests use.
+	const E = require('./src/assets/review-engine.js'), FX = require('./tools/review-fixture.js'), R = E.create({ id: 'demo', map: 'demo', mode: 'hp', names: FX.names(), demo: true, made: 1 });
+	E.importJSON(R, JSON.stringify({ rows: FX.rows() }), 'Made-up match'); R.step = 'review'; R.meta.dur = FX.D; R.meta.date = 'Demo';
+	R.comments = E.notes([{ id: 'demo1', by: { fp: 'coach', name: 'Coach' }, at: 1, ed: 1, t: 38600, pid: 'u1', life: 1, hill: 1, text: 'Who was covering the back stairs when we left for P2? @Flex', draw: [[0.36, 0.64], [0.3, 0.52], [0.36, 0.4], [0.5, 0.38]] }, { id: 'demo2', parent: 'demo1', by: { fp: 'flex', name: 'Flex' }, at: 2, ed: 2, t: 38600, text: 'Nobody. I had already crossed.' }]);
+	write('assets/review-demo.json', JSON.stringify(R));
+	const ex = [{ row: 'sample', t_ms: 0, player: 'us1', x: 0.12, y: 0.7, floor: 0, facing_deg: 90, confidence: 1, note: 'x and y run 0 to 1 from the top-left of the map picture. Facing: 0 is up, 90 is right. Leave it empty if unknown' }, { row: 'sample', t_ms: 250, player: 'us1', x: 0.125, y: 0.7, floor: 0, facing_deg: 92 }, { row: 'sample', t_ms: 250, player: 'them2', x: 0.8, y: 0.3, floor: 1, facing_deg: '', seen_by: 'us1', note: 'seen_by: this came from another player\u2019s recording' }, { row: 'kill', t_ms: 42000, player: 'them3', target: 'us1' }, { row: 'respawn', t_ms: 45000, player: 'us1', x: 0.1, y: 0.8 }, { row: 'hill', t_ms: 60000, value: 2 }, { row: 'score', t_ms: 60000, note: '61-37' }];
+	write('assets/review-template.csv', E.CSV.join(',') + '\n' + ex.map((r) => E.CSV.map((k) => (r[k] === undefined ? '' : /[,"]/.test(String(r[k])) ? '"' + String(r[k]).replace(/"/g, '""') + '"' : r[k])).join(',')).join('\n') + '\n');
+}
 write('stats/index.html', standardPage('stats', statsPage(), { active: 'log', tabs: 'log', stats: true, scripts: ['stats-engine.js', 'stats-share.js', 'stats.js'] }));
 {
 	// Files people can fill in and import, made from the same column list the importer reads.
@@ -839,7 +863,7 @@ write('404.html', layout({
 	md += '\n## Where the inputs come from\n\nActivision download: result, length, kills, deaths, assists, score, damage dealt and taken, headshots, shots, hits, longest streak, speed, time moving, skill value. Scoreboard picture, CSV, JSON or typed: whatever is on the scoreboard, including hill time, objective numbers and team score. Each number remembers its source.\n\n## Not available from any source yet\n\n' + E.WAITING.map((w) => '- **' + w.name + '** (' + w.group.toLowerCase() + '). ' + w.why).join('\n') + '\n';
 	fs.writeFileSync(path.join(ROOT, 'docs/stats-metrics.md'), md);
 }
-console.log('Built ' + (13 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
+console.log('Built ' + (14 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
 console.log('  maps: ' + maps.length + ', classes: ' + liveBuilds.length + ', warzone weapons: ' + liveWarzone.length + ', warzone maps: ' + wzmaps.length + ', built for ' + TODAY);
 const missing = [];
 for (const f of used) if (!fs.existsSync(path.join(SRC, f))) missing.push(f);

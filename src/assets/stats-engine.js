@@ -297,8 +297,8 @@
 	// ---------- sharing ----------
 	// people: [{ fp, name, ok, g: { summary, log, session } }], kept by the player whose stats they are. Checked again on
 	// every request and every update. A team name or a link is never enough.
-	var SCOPES = ['summary', 'log', 'session'];
-	function allowed(people, fp, scope) { var p = (people || []).filter(function (x) { return x.fp === fp; })[0]; return !!(p && p.ok === true && p.g && p.g[scope] === true && SCOPES.indexOf(scope) >= 0); }
+	var SCOPES = ['summary', 'log', 'session'], GRANTS = SCOPES.concat(['review']); // review: game reviews, served by the review page
+	function allowed(people, fp, scope) { var p = (people || []).filter(function (x) { return x.fp === fp; })[0]; return !!(p && p.ok === true && p.g && p.g[scope] === true && GRANTS.indexOf(scope) >= 0); }
 	// What leaves the device for one scope: no notes, no screenshot marks, no session ids, no matchmaking skill value.
 	function outgoing(x) { var o = { id: x.id, src: x.src, t: x.t, m: x.m, k: x.k, f: copy(x.f), fs: copy(x.fs), fin: x.fin }; ['e', 'r', 'us', 'them', 'pl', 'role', 'ext', 'ap', 'sn'].forEach(function (k) { if (has(x[k])) o[k] = x[k]; }); delete o.f.skill; delete o.fs.skill; return o; }
 	function payload(list, scope, ses, now) {
