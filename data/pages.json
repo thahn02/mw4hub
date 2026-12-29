@@ -1,15 +1,9 @@
 {
- "maps": {
-  "title": "Maps",
-  "lead": "Every Ranked Play map with its hardpoint rotation, Search & Destroy bomb sites and a planner for routes, strong points and enemy paths.",
-  "tab": "Interactive Maps",
-  "quiet": true
- },
  "ranked-loadouts": {
   "title": "Loadouts",
-  "lead": "Which fixed class to pick in Ranked Preseason, by role and mode, plus custom classes for CMG checked against the rules.",
+  "lead": "Pick your role and mode to see which class to run.",
   "tab": "Ranked Loadouts",
-  "quiet": true
+  "quiet": false
  },
  "warzone": {
   "title": "Loadouts",
@@ -19,58 +13,34 @@
  },
  "roles": {
   "title": "Roles",
-  "lead": "Who does what on a 4v4 team: the four roles in depth, the jobs in Hardpoint, Search & Destroy and Hijack, and how to hand them out in your squad.",
+  "lead": "What each of the four players does, in every mode. Start with your own role.",
   "tab": "Role Guide",
-  "quiet": true
+  "quiet": false
  },
  "my-plans": {
-  "title": "Maps",
+  "title": "My team",
   "lead": "Your saved game plans, kept on this device.",
-  "tab": "My Plans",
+  "tab": "Saved Plans",
   "quiet": true
  },
  "credits": {
   "title": "Sources & Credits",
   "lead": "Where our map, loadout and roster data comes from."
  },
- "bomb-sites": {
-  "title": "Maps",
-  "lead": "Where A, B and the bomb spawn sit on every Ranked Search & Destroy map, with a photo of each site.",
-  "tab": "Bomb Sites",
-  "quiet": true
- },
  "log": {
-  "title": "Log",
+  "title": "My team",
   "lead": "Record each match in a few taps and see which maps and modes your team should work on.",
   "quiet": true,
-  "tab": "Match Log"
+  "tab": "Match Record"
  },
  "updates": {
   "title": "What changed",
   "lead": "Refreshes and changes to the site, newest first."
  },
- "live": {
-  "title": "Roles",
-  "tab": "Live Match",
-  "lead": "A hill timer for Hardpoint that tells each role where to go and when to leave, and re-plans when the spawns flip.",
-  "quiet": true
- },
- "playbook": {
-  "title": "Roles",
-  "tab": "Playbook",
-  "lead": "Write, test and publish your team’s Hardpoint plan for the live match screen.",
-  "quiet": true
- },
- "stats": {
-  "title": "Log",
-  "tab": "My Stats",
-  "lead": "Your own matches, K/D, hill time and trends, from Activision’s data download, scoreboard pictures or typed in, shared only with the teammates you pick.",
-  "quiet": true
- },
- "review": {
-  "title": "Log",
-  "tab": "Game Review",
-  "lead": "Rebuild a match on the map from recordings of each player’s view, pause on any moment, and talk it through with your team.",
+ "team": {
+  "title": "My team",
+  "tab": "My Team",
+  "lead": "Your players, your saved plans and your match record, kept on this device.",
   "quiet": true
  }
 }

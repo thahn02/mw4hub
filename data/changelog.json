@@ -5,36 +5,32 @@
    "date": "2026-12-29",
    "items": [
     {
-     "area": "Log",
-     "text": "New: Game review. Add recordings of each player’s view from Theater and the match is rebuilt on the map: pause, scrub, follow one player, fix mistakes, and leave notes that open the same moment for teammates. Not yet checked on real game footage. Try the demo first."
-    },
-    {
-     "area": "Log",
-     "text": "New: My stats. Bring in every MW4 match from Activision’s own data download, read a scoreboard picture, or type a match in. See your session, K/D, maps and trends, and pick which teammates can see them."
-    },
-    {
-     "area": "Roles",
-     "text": "New: Live match, under Roles. Tap when P1 opens and it runs every hill by itself, telling your role where to be and when to leave. Press Flip when your spawn side changes and everyone gets a new plan. A caller can run it for the whole team, and Playbook lets you write your own plan."
-    },
-    {
-     "area": "Roles",
-     "text": "New: tap a player on Match, on any Hardpoint hill, to see where that role should play, with a reason for each spot. It covers holding the hill and breaking it."
+     "area": "Site",
+     "text": "The whole site is laid out again around planning a match. Home shows every map and what you can do with it. Each map has one screen with every tool named beside it: Jobs, Spawns, Block spawns, Rotate, Callouts and Draw, plus Bomb sites for Search & Destroy. Players, saved plans and your match record are under My team. Old links still work."
     },
     {
      "area": "Maps",
-     "text": "New: block spawns. On Match, open a Hardpoint map and press Block spawns. Drag your players, or tap spawns to cover them, and see the next three places the enemy would come back, in order. Cover all of their usual spawns and it shows the backups. Coaches' tips are listed for each hill."
+     "text": "New: Rotate. Pick a Hardpoint hill and your spawn side to see when each player should leave and where to go for the next one."
+    },
+    {
+     "area": "Site",
+     "text": "Live match, My stats and Game review are off the site."
+    },
+    {
+     "area": "Roles",
+     "text": "New: under Jobs, tap a player on any Hardpoint hill to see where that role should play, with a reason for each spot. It covers holding the hill and breaking it."
     },
     {
      "area": "Maps",
-     "text": "Hardpoint maps now show real spawns. Pick a hill on Match or in the planner to see where the team holding it and the team breaking it come back, and how often, measured from pro matches by compcod.gg. These replace our estimates."
+     "text": "New: block spawns. Open a Hardpoint map and pick Block spawns. Drag your players, or tap spawns to cover them, and see the next three places the enemy would come back, in order. Cover all of their usual spawns and it shows the backups. Coaches' tips are listed for each hill."
+    },
+    {
+     "area": "Maps",
+     "text": "Hardpoint maps now show real spawns. Pick Spawns on any map to see where the team holding it and the team breaking it come back, and how often, measured from pro matches by compcod.gg. These replace our estimates."
     },
     {
      "area": "Maps",
      "text": "Hijack shows each team's starting spawn, with a link to Spawn Read for where players respawn during a round."
-    },
-    {
-     "area": "Site",
-     "text": "New look and a shorter menu: Match, Maps, Loadouts, Log and Roles. Match is now the home page, with your squad in it: pick a hill, bomb site or Spike spot, and tap a player for the full job and class. Bomb sites and saved plans are under Maps, and Warzone is under Loadouts. Old links still work."
     },
     {
      "area": "Maps",

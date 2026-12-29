@@ -48,21 +48,30 @@ const server = http.createServer((req, res) => {
 	const expect = (ok, msg) => { if (!ok) problems.push(where + ': ' + msg); };
 
 	await go('');
-	expect(await page.locator('.bd-role').count() === 4 && await page.locator('.bd-mk').count() > 0 && await page.locator('.rail-maps a').count() === maps.length, 'home: the map board, four jobs and the map menu');
-	expect(await page.locator('.bd-stage').evaluate((e) => e.querySelector('img').naturalWidth === 900), 'home: the board uses the small map picture');
-	expect(await page.locator('.main-nav a').count() === 5 && await page.locator('.bd-det').count() === 0, 'home: five menu items and short cards');
+	// A first visit: the start page names every map and mode, and every tool, with a link straight to each.
+	expect(await page.locator('.hm-map').count() === maps.length && await page.locator('.hm-map p a').count() === maps.reduce((n, m) => n + m.modes.length, 0) && await page.locator('[data-resume]:visible').count() === 0, 'home: every map with its modes, and no "last time" line on a first visit');
+	expect(await page.locator('.hm-find a').count() >= 8 && await page.locator('.main-nav a:visible').count() === 5, 'home: links to every tool, and five menu items');
+	const starts = await page.$$eval('.hm a[href]', (as) => as.map((a) => a.href));
+	for (const u of [...new Set(starts)]) { await page.goto(u, { waitUntil: 'load' }); where = u; const w = new URL(u), k = w.searchParams.get('mode'), t = w.searchParams.get('show'); if (/\/plan\/$/.test(w.pathname)) expect((!k || await page.locator('[data-bd-mode=' + k + '].is-on').count() === 1) && (!t || await page.locator('[data-bd-tool=' + t + '].is-on').count() === 1), 'home: the link opens what it says'); }
+	await page.evaluate(() => localStorage.clear()); await go('plan/');
+	expect(await page.locator('.bd-stage').evaluate((e) => e.querySelector('img').naturalWidth === 900), 'plan: the board uses the small map picture');
+	expect(await page.locator('.ws-tools > *').count() === 6 && await page.locator('.bd-role').count() === 4 && await page.locator('.bd-det').count() === 0, 'plan: six named tools and four short player cards');
+	expect(await page.locator('.ws-tools span').evaluateAll((e) => e.every((x) => x.textContent.trim() && x.offsetHeight > 0)), 'plan: every tool says what it does');
+	expect(await page.evaluate(() => { const r = document.querySelector('.bd-steps').getBoundingClientRect(); return r.bottom <= innerHeight; }), 'plan: map and hills fit a laptop screen');
 	expect((await ctx.request.get(base + 'manifest.webmanifest')).status() === 200 && (await ctx.request.get(base + 'sw.js')).status() === 200 && (await ctx.request.get(base + 'images/icons/icon-192.png')).status() === 200, 'install files are published');
-	expect(await page.locator('.bd-top select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 >= Math.floor(c.measureText(e.selectedOptions[0].text).width); }), 'home: the map name is not cut off');
+	expect(await page.locator('.mappick select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 >= Math.floor(c.measureText(e.selectedOptions[0].text).width); }), 'home: the map name is not cut off');
 	await shot('home', true);
 	// Every internal link on every top page resolves.
 	const seen = new Set();
-	for (const p of ['', 'maps/', 'updates/', 'live/', 'playbook/', 'log/', 'stats/', 'stats/?demo=1', 'review/', 'review/?demo=1', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
+	for (const p of ['', 'plan/', 'team/', 'updates/', 'log/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
 		await go(p);
 		for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href))) if (href.startsWith(base)) seen.add(href.split('#')[0]);
 		await shot(p.replace(/\//g, '') || 'index', true);
 	}
+	// Addresses from before the redesign still land somewhere useful.
+	for (const [from, to] of [['match/', 'plan/'], ['maps/', ''], ['bomb-sites/', 'plan/'], ['live/', 'plan/'], ['playbook/', 'plan/'], ['stats/', 'log/'], ['review/', ''], ['squad/', 'team/']]) { await page.goto('about:blank'); await page.goto(base + from, { waitUntil: 'load' }); await page.waitForURL((u) => to ? String(u).startsWith(base + to) : String(u) === base, { timeout: 4000 }).catch(() => problems.push('old address ' + from + ' goes to ' + page.url())); }
 	await go('updates/'); expect(await page.locator('.chg .chg-list > li').count() > 0, 'what-changed list');
-	for (const u of ['warzone/', 'ranked-loadouts/', 'roles/', 'log/']) { await go(u); expect(await page.locator('.rail-maps').count() === 0 && await page.locator('.main-nav a.is-active').count() === 1, 'no map list here, and one menu item lit'); }
+	for (const u of ['warzone/', 'ranked-loadouts/', 'roles/', 'log/']) { await go(u); expect(await page.locator('.main-nav a.is-active').count() === 1, 'one menu item lit'); }
 	await go('ranked-loadouts/#rules'); expect(await page.locator('[data-panel=rules]').isVisible(), 'a link opens the Rules tab'); await page.goto('about:blank');
 	for (const href of seen) { const r = await ctx.request.get(href); if (r.status() !== 200) problems.push('broken link ' + href); }
 
@@ -162,8 +171,8 @@ const server = http.createServer((req, res) => {
 	for (const w of [390, 820, 1009, 1200, 1366]) {
 		const wc = await browser.newContext({ viewport: { width: w, height: 800 } }), wp = await wc.newPage();
 		for (const m of maps) {
-			await wp.goto(base + '?map=' + m.slug + '&mode=' + m.modes[0], { waitUntil: 'networkidle' });
-			const bad = await wp.locator('.bd-top select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 < Math.floor(c.measureText(e.selectedOptions[0].text).width) || document.documentElement.scrollWidth > innerWidth; });
+			await wp.goto(base + 'plan/?map=' + m.slug + '&mode=' + m.modes[0], { waitUntil: 'networkidle' });
+			const bad = await wp.locator('.mappick select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 < Math.floor(c.measureText(e.selectedOptions[0].text).width) || document.documentElement.scrollWidth > innerWidth; });
 			if (bad) problems.push('map name cut off or page too wide: ' + m.slug + ' at ' + w);
 		}
 		await wc.close();
@@ -173,9 +182,10 @@ const server = http.createServer((req, res) => {
 		const sc = await browser.newContext({ viewport: { width: 1360, height: 900 } });
 		const sp = await sc.newPage();
 		sp.on('pageerror', (e) => problems.push('squad: error: ' + e.message));
-		const mapName = () => sp.locator('.bd-top select').evaluate((e) => e.selectedOptions[0].text);
-		await sp.goto(base + 'squad/', { waitUntil: 'networkidle' }); await sp.waitForSelector('dialog[open]');
-		expect(sp.url() === base && await sp.locator('[data-sq-n]').count() === 4, 'the old Squad address opens the squad window on Match');
+		const mapName = () => sp.locator('.mappick select').evaluate((e) => e.selectedOptions[0].text);
+		await sp.goto(base + 'squad/', { waitUntil: 'networkidle' }); await sp.waitForSelector('[data-sq-n]');
+		expect(sp.url() === base + 'team/' && await sp.locator('[data-sq-n]').count() === 4, 'the old Squad address opens My team');
+		await sp.goto(base + 'plan/', { waitUntil: 'networkidle' }); await sp.click('[data-open-squad]');
 		const names = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 		for (let i = 0; i < 4; i++) await sp.fill('[data-sq-n="' + i + '"]', names[i]);
 		expect((await sp.locator('.bd-role').allInnerTexts()).filter((t, i) => t.includes(names[i])).length === 4, 'squad: names show on the cards as you type');
@@ -184,22 +194,24 @@ const server = http.createServer((req, res) => {
 		await sp.click('[data-dlg-close]'); expect(await sp.locator('dialog[open]').count() === 0, 'squad: the window closes');
 		await sp.reload({ waitUntil: 'networkidle' }); await sp.click('[data-open-squad]');
 		expect(await sp.inputValue('[data-sq-n="2"]') === 'Charlie', 'squad: saved on the device');
-		const link = await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('mw4hub:squad')); const b = new TextEncoder().encode(JSON.stringify(s)); let bin = ''; b.forEach((x) => { bin += String.fromCharCode(x); }); return location.pathname + 'squad/#s=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); });
+		const link = await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('mw4hub:squad')); const b = new TextEncoder().encode(JSON.stringify(s)); let bin = ''; b.forEach((x) => { bin += String.fromCharCode(x); }); return location.pathname.replace('plan/', '') + 'squad/#s=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); });
+		await sp.goto(base + 'team/', { waitUntil: 'networkidle' }); expect(await sp.inputValue('[data-sq-n="3"]') === 'Delta', 'My team shows the saved names'); await sp.fill('[data-sq-n="3"]', 'Delta2'); await sp.reload({ waitUntil: 'networkidle' }); expect(await sp.inputValue('[data-sq-n="3"]') === 'Delta2', 'My team saves a changed name'); await sp.fill('[data-sq-n="3"]', 'Delta');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'squad.png'), fullPage: true });
 		// Match Night picks up the squad and the map that was open last.
 		await sp.goto(base + 'maps/' + maps[1].slug + '/', { waitUntil: 'networkidle' });
-		await sp.goto(base, { waitUntil: 'networkidle' });
+		await sp.goto(base, { waitUntil: 'networkidle' }); expect((await sp.locator('[data-resume]').innerText()).includes(maps[1].name), 'home offers the map used last');
+		await sp.goto(base + 'plan/', { waitUntil: 'networkidle' });
 		expect((await mapName()) === maps[1].name, 'match night opens on the map used last');
 		expect(await sp.locator('.bd-role').count() === 4 && (await sp.locator('.bd-side').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
 		expect((await sp.locator('.bd-cls').allInnerTexts()).every((t) => t.trim()), 'match night names each role\u2019s class');
-		await sp.goto(base + '?map=rooftops&mode=hp', { waitUntil: 'networkidle' });
-		await sp.click('[data-bd-block]');
+		await sp.goto(base + 'plan/?map=rooftops&mode=hp', { waitUntil: 'networkidle' });
+		await sp.click('[data-bd-tool=block]');
 		expect(await sp.locator('.bk-dot').count() === 4 && /Expect them /.test(await sp.locator('[data-bk-out]').innerText()) && await sp.locator('.bk-out li').count() === 3 && await sp.locator('.bd-zones .is-shut').count() > 0, 'block tool: four players, a covered spawn and the next three');
 		{
 			const before = await sp.locator('[data-bk-out]').innerText(), dot = await sp.locator('[data-bk-dot=ar]').boundingBox(), top = await sp.locator('.bd-zones .is-top').boundingBox();
 			await sp.mouse.move(dot.x + 17, dot.y + 17); await sp.mouse.down(); await sp.mouse.move(top.x + top.width / 2, top.y + top.height / 2, { steps: 5 }); await sp.mouse.up();
 			const after = await sp.locator('[data-bk-out]').innerText();
-			expect(before !== after && sp.url().startsWith(base + '?map=rooftops'), 'block tool: dragging a player onto the likely spawn changes the answer');
+			expect(before !== after && sp.url().startsWith(base + 'plan/?map=rooftops'), 'block tool: dragging a player onto the likely spawn changes the answer');
 			await sp.click('[data-bk-reset]'); expect(await sp.locator('[data-bk-out]').innerText() === before, 'block tool: reset');
 			await sp.click('[data-bk-all]'); const all = await sp.locator('[data-bk-out]').innerText();
 			expect(/Every usual spawn is covered/.test(all) && await sp.locator('.bk-out li').count() === 3 && !/% of their/.test(all), 'block tool: with every usual spawn covered it still says where next');
@@ -209,15 +221,33 @@ const server = http.createServer((req, res) => {
 			await sp.click('[data-bk-side=own]'); expect(await sp.locator('[data-bk-side=own].is-on').count() === 1, 'block tool: who holds the hill');
 		}
 		for (const m of maps.filter((x) => x.modes.includes('hp'))) {
-			await sp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'load' }); await sp.click('[data-bd-block]');
+			await sp.goto(base + 'plan/?map=' + m.slug + '&mode=hp', { waitUntil: 'load' }); await sp.click('[data-bd-tool=block]');
 			for (const h of m.hp.hills) { await sp.click('.bd-steps [data-bd-step="' + (h.n - 1) + '"]'); for (const s of ['enemy', 'own']) { await sp.click('[data-bk-side=' + s + ']'); await sp.click('[data-bk-all]'); const t = await sp.locator('[data-bk-out]').innerText(); expect(!/undefined|NaN|locked/.test(t) && await sp.locator('.bk-out li').count() === 3 && await sp.locator('.bk-dot').count() === 4, 'block tool on ' + m.slug + ' P' + h.n + ' ' + s); } }
 		}
-		await sp.click('[data-bd-block]'); expect(await sp.locator('.bk-dot').count() === 0 && await sp.locator('.bd-role').count() === 4, 'block tool: Done goes back');
+		await sp.click('[data-bd-tool=jobs]'); expect(await sp.locator('.bk-dot').count() === 0 && await sp.locator('.bd-role').count() === 4, 'Jobs goes back from the block tool');
 		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
-		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-det').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=true]').count() === 1 && await sp.locator('.rs-pin').count() === 0, 'Spawns goes back from a role to the spawns view');
-		await sp.click('[data-bd-spawns]'); expect(await sp.locator('.bd-sp').count() === 0 && await sp.locator('[data-bd-spawns][aria-pressed=false]').count() === 1, 'spawns switch off on Match'); await sp.click('[data-bd-spawns]');
+		await sp.click('[data-bd-tool=spawns]'); expect(await sp.locator('.bd-det').count() === 0 && await sp.locator('.rs-pin').count() === 0 && await sp.locator('.sp-list li').count() > 0 && await sp.locator('.bd-sp').count() > 0, 'Spawns: circles on the map and the same places in a list');
+		// Every tool, on every map, mode and hill: something in the panel, nothing undefined, pins inside the picture.
+		for (const m of maps) for (const k of m.modes) {
+			await sp.goto(base + 'plan/?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
+			const ts = await sp.$$eval('[data-bd-tool]', (b) => b.map((x) => x.getAttribute('data-bd-tool')));
+			expect(ts.join() === (k === 'hp' ? 'jobs,spawns,block,rotate,notes' : k === 'snd' ? 'jobs,sites,notes' : 'jobs,notes') && await sp.locator('.ws-tools a').count() === 1, 'tools on ' + m.slug + ' ' + k + ': ' + ts.join());
+			for (const t of ts) {
+				await sp.click('[data-bd-tool=' + t + ']');
+				expect(sp.url().includes('show=' + t) === (t !== 'jobs'), 'the open tool is in the address');
+				const nb = await sp.locator('.bd-steps button').count();
+				for (let i = 0; i < Math.max(1, nb); i++) for (const side of t === 'rotate' ? ['a', 'b'] : ['']) {
+					if (nb) await sp.locator('.bd-steps button').nth(i).click(); if (side) await sp.click('[data-ro-side=' + side + ']');
+					const q = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return { t: document.querySelector('.bd-side').innerText, out: [...document.querySelectorAll('.rs-pin,.bd-call,.bd-sp')].filter((e) => { const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return x < f.left || x > f.right || y < f.top || y > f.bottom; }).length, pins: document.querySelectorAll('.rs-pin').length, li: document.querySelectorAll('.ro-list li').length, calls: document.querySelectorAll('.bd-call').length }; });
+					expect(q.t.length > 60 && !/undefined|NaN|null/.test(q.t) && !q.out && (t !== 'rotate' || q.pins === 4 && q.li === 4) && (t !== 'notes' || q.calls > 3), t + ' on ' + m.slug + ' ' + k + ' step ' + (i + 1) + side + ': ' + JSON.stringify({ out: q.out, pins: q.pins, li: q.li, calls: q.calls }));
+				}
+			}
+		}
+		await sp.goto(base + 'plan/?mode=snd&show=sites', { waitUntil: 'networkidle' }); await sp.click('[data-photos]');
+		expect(await sp.locator('dialog.ph img').count() === 2, 'bomb sites: A and B photos open together');
+		await sp.keyboard.press('Escape'); await sp.waitForTimeout(200); expect(await sp.locator('dialog.ph[open]').count() === 0, 'bomb sites: photos close');
 		for (const m of maps.filter((x) => x.modes.includes('hp'))) {
-			await sp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'load' });
+			await sp.goto(base + 'plan/?map=' + m.slug + '&mode=hp', { waitUntil: 'load' });
 			for (const r of ['ar', 'flex', 'entry', 'sub']) {
 				if (await sp.locator('[data-bd-role=' + r + '][aria-expanded=false]').count()) await sp.click('[data-bd-role=' + r + ']');
 				for (const h of m.hp.hills) for (const s of ['enemy', 'own']) {
@@ -228,35 +258,35 @@ const server = http.createServer((req, res) => {
 			}
 			await sp.click('[data-rs-all]'); expect(await sp.locator('.bk-dot').count() === 4, 'role spots: move all four opens the block tool');
 		}
-		await sp.goto(base + '?map=lotus&mode=hp', { waitUntil: 'networkidle' });
-		await sp.locator('[data-rail-map]').last().click(); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + '?map='), 'the side menu switches the map in place');
+		await sp.goto(base + 'plan/?map=lotus&mode=hp', { waitUntil: 'networkidle' });
+		await sp.selectOption('[data-bd-map]', maps[maps.length - 1].slug); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + 'plan/?map='), 'the map picker switches the map in place');
 		const other = maps.find((m) => m.slug === 'lotus') || maps[0];
 		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' }); await sp.waitForSelector('.bd-steps');
-		expect(sp.url().startsWith(base + '?map=' + other.slug), 'the old Match Night address keeps its map');
+		expect(sp.url().startsWith(base + 'plan/?map=' + other.slug), 'the old Match Night address keeps its map');
 		await sp.locator('.bd-steps button').nth(2).click();
 		expect(await sp.locator('.bd-mk.is-on').innerText().then((t) => /^3/.test(t)) && /^Hill 3/.test(await sp.locator('.bd-now h3').innerText()), 'match night: picking a hill moves the marker and the title');
 		await sp.locator('.bd-mk').nth(4).click();
 		expect(/^Hill 5/.test(await sp.locator('.bd-now h3').innerText()), 'match night: markers on the map pick the hill too');
-		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && (k !== 'hj' || await sp.locator('.bd-key a[href*="spawnread.com"]').count() === 1) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
+		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && (k !== 'hj' || await sp.locator('.bd-side a[href*="spawnread.com"]').count() === 1) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
 		// Every marker of every map sits inside the frame.
 		for (const m of maps) for (const k of m.modes) {
-			await sp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
+			await sp.goto(base + 'plan/?map=' + m.slug + '&mode=' + k + (k === 'hp' ? '&show=spawns' : ''), { waitUntil: 'load' });
 			const out = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return [...document.querySelectorAll('.bd-mk,.bd-cs,.bd-dot')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom; }).length; });
 			const sp0 = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(), mk = [...document.querySelectorAll('.bd-mk')].map((e) => e.getBoundingClientRect()), L = [...document.querySelectorAll('.bd-sp')].map((e) => e.getBoundingClientRect()); return { n: L.length, out: L.filter((r) => r.left < f.left - 1 || r.right > f.right + 1 || r.top < f.top - 1 || r.bottom > f.bottom + 1).length, hit: L.filter((r) => mk.some((t) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top)).length }; });
 			expect(sp0.n > 0 && !sp0.out && !sp0.hit, 'spawn labels on ' + m.slug + ' ' + k + ': ' + JSON.stringify(sp0));
 			expect(out === 0, 'match night: ' + out + ' markers outside the frame on ' + m.slug + ' ' + k);
 		}
 		await sp.evaluate((s) => localStorage.setItem('mw4hub:' + s + ':hp', JSON.stringify([{ t: 'route', r: 'ar', p: [[0.4, 0.4], [0.5, 0.5]] }])), other.slug);
-		await sp.goto(base + '?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
-		expect(await sp.locator('.bd-plane polyline').count() === 1 && (await sp.locator('.bd-acts').innerText()).includes('Edit plan'), 'match night draws the saved plan');
+		await sp.goto(base + 'plan/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
+		expect(await sp.locator('.bd-plane polyline').count() === 1 && (await sp.locator('[data-bd-draw]').innerText()).includes('Your plan'), 'match night draws the saved plan');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'match.png'), fullPage: true });
-		await sp.goto(base, { waitUntil: 'networkidle' });
-		expect((await mapName()) === other.name, 'home opens on the map used last');
+		await sp.goto(base + 'plan/', { waitUntil: 'networkidle' });
+		expect((await mapName()) === other.name, 'plan opens on the map used last');
 		// A second device opens the squad link.
 		const sc2 = await browser.newContext();
 		const sp2 = await sc2.newPage();
-		await sp2.goto(base.replace(/\/$/, '') + link.replace(PREFIX, ''), { waitUntil: 'networkidle' }); await sp2.waitForSelector('.bd-role');
-		expect((await sp2.locator('.bd-side').innerText()).includes('Delta'), 'squad link carries the line-up to another device');
+		await sp2.goto(base.replace(/\/$/, '') + link.replace(PREFIX, ''), { waitUntil: 'networkidle' }); await sp2.waitForSelector('[data-sq-n]');
+		expect(await sp2.inputValue('[data-sq-n="3"]') === 'Delta', 'squad link carries the line-up to another device');
 		await sc2.close(); await sc.close();
 	}
 	// Installed copy: pages already seen still open with no connection.
@@ -270,7 +300,7 @@ const server = http.createServer((req, res) => {
 		await op.goto(base + 'log/', { waitUntil: 'networkidle' });
 		await oc.setOffline(true);
 		const ok = await op.goto(base, { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
-		expect(ok && await op.locator('.bd-role').count() === 4, 'offline: the home page opens from the saved copy');
+		expect(ok && await op.locator('.hm-map').count() === maps.length, 'offline: the home page opens from the saved copy');
 		const ok2 = await op.goto(base + 'log/', { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
 		expect(ok2 && await op.locator('.lg-form').count() === 1, 'offline: the log opens from the saved copy');
 		await oc.close();
@@ -345,6 +375,7 @@ const server = http.createServer((req, res) => {
 		expect(await page.locator('.mw4-planner.is-ready').count() === 1, 'planner ready');
 		expect(await page.locator('[data-tab=roles], [data-pane=roles]').count() === 0, 'planner has no roles tab');
 		expect(await page.locator('.pl-tabs [data-tab]').count() === 2, 'planner tabs are Intel and Plan');
+		expect(await page.locator('.pl-tabs .is-on').innerText() === 'Draw' && await page.locator('[data-tool-link]:visible').count() === { hp: 6, snd: 4, hj: 3 }[m.modes[0]], 'drawing opens first, with the tool list above the map');
 		expect(await page.locator('.pl-title select').evaluate((e) => e.selectedOptions[0].text) === m.name, 'planner title');
 		expect(await page.evaluate(() => { const i = document.getElementById('pl-img'); return !!i && i.naturalWidth > 0; }), 'map image loaded');
 		const btns = await page.$$eval('.pl-modes [data-mode]', (bs) => bs.map((b) => b.getAttribute('data-mode')));
@@ -365,17 +396,6 @@ const server = http.createServer((req, res) => {
 		const r = await ctx.request.get(base + 'maps/' + m.slug + '/');
 		if (r.status() !== 404) problems.push('removed map still published: ' + m.slug);
 	}
-	await go('bomb-sites/');
-	const sndCount = maps.filter((m) => m.modes.indexOf('snd') >= 0).length;
-	expect(await page.locator('.bs-card').count() === sndCount, 'bomb-site cards');
-	expect(await page.locator('.bs-pin.bs-a').count() === sndCount && await page.locator('.bs-pin.bs-b').count() === sndCount, 'bomb-site pins');
-	expect(await page.locator('main img[src*="callofduty.com"]').count() === 0, 'bomb sites: the large photos are not loaded up front');
-	await page.locator('[data-photos]').first().click();
-	expect(await page.locator('dialog.ph img').count() === 2, 'bomb sites: A and B photos open together');
-	await page.keyboard.press('Escape'); await page.waitForTimeout(200); expect(await page.locator('dialog.ph').count() === 0, 'bomb sites: photos close');
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(400);
-	await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(600);
-	await shot('bomb-sites-top');
 	// Planner layers, steps, team callouts and the briefing view (own browser context so nothing leaks into My Plans).
 	{
 		const c3 = await browser.newContext({ viewport: { width: 1360, height: 860 } });
@@ -478,16 +498,20 @@ const server = http.createServer((req, res) => {
 	const mp = await mob.newPage();
 	await mp.goto(base, { waitUntil: 'networkidle' });
 	if (await mp.locator('.tabbar a:visible').count() !== 5) problems.push('phone: bottom bar has five links');
-	if (await mp.evaluate(() => { const a = document.querySelector('.bd-acts').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return a.bottom > t.top; })) problems.push('phone: a match does not fit on one screen');
-	for (const m of maps) for (const k of m.modes) {
-		await mp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'networkidle' });
-		if (await mp.evaluate(() => document.querySelector('.bd-acts').getBoundingClientRect().bottom > document.querySelector('.tabbar').getBoundingClientRect().top)) problems.push('phone: a match does not fit on one screen: ' + m.slug + ' ' + k);
+	for (const w of [320, 390]) {
+		await mp.setViewportSize({ width: w, height: 844 });
+		for (const m of maps) for (const k of m.modes) {
+			await mp.goto(base + 'plan/?map=' + m.slug + '&mode=' + k, { waitUntil: 'networkidle' });
+			const q = await mp.evaluate(() => ({ low: document.querySelector('.bd-role').getBoundingClientRect().bottom > document.querySelector('.tabbar').getBoundingClientRect().top, wide: document.documentElement.scrollWidth > innerWidth, cut: [...document.querySelectorAll('.ws-tools b, .bd-modes button')].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') }));
+			if (q.low || q.wide || q.cut) problems.push('phone ' + w + ': map, hills, sign and first player on one screen: ' + m.slug + ' ' + k + ' ' + JSON.stringify(q));
+		}
+		for (const u of ['', 'team/', 'plan/?map=lotus&mode=hp&show=rotate', 'plan/?map=lotus&mode=hp&show=spawns', 'plan/?map=lotus&mode=hp&show=notes', 'maps/lotus/']) { await mp.goto(base + u, { waitUntil: 'networkidle' }); if (await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push('phone ' + w + ': too wide: ' + u); }
 	}
 	for (const m of maps.filter((x) => x.modes.includes('hp'))) {
-		await mp.goto(base + '?map=' + m.slug + '&mode=hp', { waitUntil: 'networkidle' }); await mp.locator('[data-bd-block]').tap();
+		await mp.goto(base + 'plan/?map=' + m.slug + '&mode=hp', { waitUntil: 'networkidle' }); await mp.locator('[data-bd-tool=block]').tap();
 		for (let i = 0; i < m.hp.hills.length; i++) { await mp.locator('.bd-steps [data-bd-step="' + i + '"]').tap(); if (await mp.evaluate(() => document.documentElement.scrollWidth > 391)) problems.push('phone: block tool is too wide on ' + m.slug + ' P' + (i + 1)); }
 	}
-	await mp.goto(base, { waitUntil: 'networkidle' });
+	await mp.goto(base + 'plan/', { waitUntil: 'networkidle' });
 	await mp.locator('[data-bd-role=flex]').tap();
 	if (await mp.locator('.bd-det:visible').count() !== 1) problems.push('phone: tapping a player opens the details');
 	await mp.locator('[data-bd-role=ar]').tap();

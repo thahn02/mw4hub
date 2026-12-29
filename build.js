@@ -45,10 +45,7 @@ const spawnData = read('spawn-zones.json');
 const blockData = read('spawn-blocks.json');
 const powerData = read('power-spots.json');
 const roleSpots = require('./tools/role-spots.js');
-const livePlans = require('./tools/live-plans.js');
-const liveRules = read('live-rules.json');
-const statsProviders = read('stats-providers.json');
-const liveDemo = read('live-demo.json');
+const rotations = require('./tools/rotations.js');
 
 // ---------- helpers ----------
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
@@ -84,16 +81,28 @@ const jsonForScript = (o) => JSON.stringify(o).replace(/</g, '\\u003C').replace(
 
 // The five places in the menu; the same five sit in the phone's bottom bar. Other pages belong to one of them (o.active).
 const NAV = [
-	['match', 'Match', '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', ''],
-	['maps', 'Maps', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>', 'maps'],
+	['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', ''],
+	['plan', 'Map plans', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>', 'plan'],
 	['loadouts', 'Loadouts', '<path d="M3 9h18v4h-8l-2 5H7l1-5H3z"/>', 'ranked-loadouts'],
-	['log', 'Log', '<path d="M5 20v-9M12 20V4M19 20v-6"/>', 'log'],
-	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'live'],
+	['roles', 'Roles', '<path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h3"/>', 'roles'],
+	['team', 'My team', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'team'],
 ];
 // Pages that share a menu item are tabs of each other.
-const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']], log: [['log', 'Match log'], ['stats', 'My stats'], ['review', 'Game review']], roles: [['live', 'Live match'], ['playbook', 'Playbook'], ['roles', 'Role guide']] };
+const SECTION_TABS = { team: [['team', 'Players'], ['my-plans', 'Saved plans'], ['log', 'Match record']] };
 const sectionTabs = (key, slug) => '<nav class="seg sec-tabs" aria-label="In this section">' + SECTION_TABS[key].map(([s, label]) => '<a href="../' + s + '/"' + (s === slug ? ' class="is-on" aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>\n';
-const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
+// What you can do with a map. Every tool is listed by name beside the map, on the plan page (squad.js) and the drawing
+// page (planner.js), so nothing is hidden behind a button. modes: where it applies. Draw is its own page.
+const TOOLS = [
+	{ k: 'jobs', name: 'Jobs', text: 'Who does what, and where to stand', modes: ['hp', 'snd', 'hj'], icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>' },
+	{ k: 'spawns', name: 'Spawns', text: 'Where each team comes back', modes: ['hp'], icon: '<path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>' },
+	{ k: 'block', name: 'Block spawns', text: 'Move your players, see where they spawn next', modes: ['hp'], icon: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>' },
+	{ k: 'rotate', name: 'Rotate', text: 'When to leave and where to go', modes: ['hp'], icon: '<path d="M4 12a8 8 0 0113.700-5.700L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 01-13.700 5.700L4 15.500M4 20v-4.500h4.500"/>' },
+	{ k: 'sites', name: 'Bomb sites', text: 'Photos of A and B', modes: ['snd'], icon: '<path d="M4 7h4l2-2.500h4L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>' },
+	{ k: 'notes', name: 'Callouts', text: 'Names and tips for this map', modes: ['hp', 'snd', 'hj'], icon: '<path d="M4 5h16v11H11l-4.500 4v-4H4z"/>' },
+	{ k: 'draw', name: 'Draw', text: 'Make your own plan and send it', modes: ['hp', 'snd', 'hj'], icon: '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/><path d="M14 6.500L17.500 10"/>' },
+];
+const toolIcon = (p) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffd23f" stroke="none"/></svg>';
 const ICO = {
 	map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
 	gun: '<path d="M3 10h14l2-2h2v4h-3l-1 2h-4l-1 4H8l1-4H5l-2-2z"/>',
@@ -111,21 +120,19 @@ const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function layout(o) {
 	const r = o.base !== undefined ? o.base : up(o.depth);
 	const url = (slug) => (slug ? r + slug + '/' : r);
-	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], o.live ? ['live.css'] : [], o.stats ? ['stats.css'] : [], o.review ? ['review.css'] : []);
+	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css'], ['signs.css']);
 	const on = (key) => (o.active === key ? ' class="is-active" aria-current="page"' : '');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
-		'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0e131a">\n<meta name="color-scheme" content="dark">\n' +
+		'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#252627">\n<meta name="color-scheme" content="dark">\n' +
 		'<link rel="manifest" href="' + r + 'manifest.webmanifest">\n<link rel="apple-touch-icon" href="' + r + 'images/icons/apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="MW4 Hub">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n' +
 		"<script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>\n" +
 		'<title>' + esc(o.title) + '</title>\n' + (o.description ? '<meta name="description" content="' + esc(o.description) + '">\n' : '') +
-		'<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#111820"/>' + LOGO.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace('<circle cx="12" cy="12" r="7.5"/>', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#ffc857" stroke-width="2"/>').replace('<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>', '<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="#ffc857" stroke-width="2" stroke-linecap="round"/>') + '</svg>') + '">\n' +
-		['saira-latin-400-normal', 'saira-semi-condensed-latin-700-normal'].map((f) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + r + 'assets/fonts/' + f + '.woff2">').join('\n') + '\n' + css.map((f) => '<link rel="stylesheet" href="' + r + 'assets/' + f + '?v=' + assetVer(f) + '">').join('\n') + '\n</head>\n' +
+		'<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1e2123"/>' + LOGO.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace('<circle cx="12" cy="12" r="7.5"/>', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#ffd23f" stroke-width="2"/>').replace('<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>', '<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"/>') + '</svg>') + '">\n' +
+		['barlow-latin-500-normal', 'barlow-condensed-latin-700-normal'].map((f) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + r + 'assets/fonts/' + f + '.woff2">').join('\n') + '\n' + css.map((f) => '<link rel="stylesheet" href="' + r + 'assets/' + f + '?v=' + assetVer(f) + '">').join('\n') + '\n</head>\n' +
 		'<body class="' + esc(o.bodyClass || '') + '">\n<a class="skip-link" href="#main">Skip to content</a>\n' +
 		'<header class="site-header" id="top">\n\t<div class="header-inner">\n\t\t<a class="brand" href="' + url('') + '" aria-label="MW4 Hub home">' + brand + '</a>\n' +
 		'\t\t<nav class="main-nav" aria-label="Primary"><ul>' + NAV.map(([key, label, , slug]) => '<li><a href="' + url(slug) + '"' + on(key) + '>' + label + '</a></li>').join('') + '</ul></nav>\n' +
-		// The map list shows only where picking a map does something: on Match it switches the board, in Maps it opens the planner.
-		(o.active === 'match' || o.active === 'maps' ? '\t\t<nav class="rail-maps" aria-label="Ranked maps">' + maps.map((m) => '<a href="' + (o.active === 'match' ? r + '?map=' + m.slug + '" data-rail-map="' + m.slug : r + 'maps/' + m.slug + '/') + '"' + (o.map === m.slug ? ' class="is-active" aria-current="page"' : '') + '><img src="' + r + 'images/thumbs/' + m.slug + '.webp" alt="" width="48" height="27" loading="lazy" decoding="async">' + esc(m.name) + '</a>').join('') + '</nav>\n' : '') +
 		'\t</div>\n</header>\n' +
 		'<nav class="tabbar" aria-label="Main sections">' + NAV.map(([key, label, p, slug]) => '<a href="' + url(slug) + '"' + on(key) + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' + label + '</a>').join('') + '</nav>\n' +
 		'<main id="main" class="site-main">\n' + o.content + '\n</main>\n' +
@@ -392,7 +399,7 @@ function presetScreen() {
 }
 // One row of tabs for the Loadouts section. The first ones switch panels on the Loadouts page; Warzone is its own page.
 function loadoutTabs(r, on) {
-	const tabs = (presets.active ? [['presets', 'Preseason']] : []).concat([['loadouts', presets.active ? 'CMG' : 'Loadouts'], ['rules', 'Rules']]);
+	const tabs = (presets.active ? [['presets', 'Ranked classes']] : []).concat([['loadouts', presets.active ? 'CMG classes' : 'Loadouts'], ['rules', 'Rules']]);
 	return '<div class="seg" role="tablist" data-seg>' + tabs.map(([k, label], i) => (on ? '<a href="' + r + '#' + k + '" data-to="' + k + '">' + label + '</a>' : '<button type="button" role="tab" data-tab="' + k + '"' + (i ? '' : ' class="is-on"') + ' aria-selected="' + !i + '">' + label + '</button>')).join('') +
 		'<a href="../warzone/"' + (on ? ' class="is-on" aria-current="page"' : '') + '>Warzone</a></div>';
 }
@@ -597,11 +604,6 @@ function credits() {
 		['Call of Duty (Activision): Weapons Detail', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class', 'The weapon pictures on the Ranked Loadouts page. They are Activision\u2019s official graphics, shown by link from callofduty.com rather than copied.'],
 		['COD Central', 'https://codcentral.net/mw4-ranked/', 'The fixed Ranked Preseason classes, the round clocks, and the Hijack Data Spike spots and Comm Stations, which they walked in the CDL modes.'],
 		['compcod.gg', 'https://compcod.gg/hardpoint/guide/', 'Hardpoint spawn zones, measured from respawns in pro match broadcasts, with how often each was used.'],
-		['Activision privacy portal', 'https://support.activision.com/privacy', 'The official data download that My stats can read. Each player asks for their own.'],
-		['skill_report (GitHub)', 'https://github.com/hillpd/skill_report', 'Showed the layout of the match table in Activision\u2019s download, and which two maps it names wrongly (MIT).'],
-		['Theater mode (Activision)', 'https://www.callofduty.com/', 'Game review is built for recordings players make themselves from Theater. The site does not open the game or read its replay files.'],
-		['Tesseract.js', 'https://github.com/naptha/tesseract.js', 'Reads scoreboard pictures on your own device (Apache 2.0).'],
-		['PeerJS', 'https://peerjs.com/', 'The free relay and open-source code (MIT) that let teammates\u2019 phones connect to each other in a live match.'],
 		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
 		['Call of Duty (Activision): tac maps', 'https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus', 'The bomb-site photos, shown by link from callofduty.com rather than copied.'],
 		['RankKD', 'https://www.rankkd.com/guides-tools/call-of-duty-modern-warfare-4/', 'Callout names, the short names for each Hardpoint hill and the map notes in the planner, plus the Hardpoint and Hijack job breakdowns in the role guide.'],
@@ -626,7 +628,7 @@ function whatChanged() {
 const MODE_NAMES = { hp: 'Hardpoint', snd: 'Search & Destroy', hj: 'Hijack' };
 function teamData() {
 	return {
-		modes: MODE_NAMES,
+		modes: MODE_NAMES, tools: TOOLS.map((t) => ({ k: t.k, name: t.name, text: t.text, modes: t.modes, icon: t.icon })),
 		roles: roleData.roles.map((r) => {
 			const g = (guide.roles || {})[r.key] || {}, cfg = classData.roles[r.key];
 			return { presets: presets.active ? { hp: presetPick(r.key, 'respawn'), hj: presetPick(r.key, 'respawn'), snd: presetPick(r.key, 'snd') } : null, key: r.key, name: r.name, short: r.short, color: r.color, tag: r.tag, summary: r.summary, jobs: { hp: g.hp || r.hp || [], snd: g.snd || r.snd || [], hj: g.hj || [] },
@@ -636,7 +638,7 @@ function teamData() {
 		coaching: roleData.coaching || {},
 		maps: maps.map((m) => {
 			const ex = extras[m.slug] || {}, calls = ex.hillCalls || {};
-			return { zones: spawnZones(m), block: blockInfo(m), spawns: (m.official && m.official.spawns) || [], area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
+			return { calls: defaultCallouts(m).filter((c) => c.k !== 'hill').map((c) => [c.s, c.x, c.y, c.k === 'detail' ? 1 : 0]), photos: has(m, 'snd') && m.snd ? (m.snd.photos || []).map((p) => ({ u: p.url || '../' + p.file, l: p.label, x: !!p.url })) : [], zones: spawnZones(m), block: blockInfo(m), spawns: (m.official && m.official.spawns) || [], area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
 				 sites: has(m, 'snd') && m.snd ? m.snd.sites : [], bomb: (m.snd && m.snd.bomb) || null, spots: (m.hj && m.hj.spots) || [], comms: (m.hj && m.hj.commStations) || [], slug: m.slug, name: m.name, modes: m.modes, img: smallMap(m), hills: has(m, 'hp') ? ((m.hp && m.hp.hills) || []).map((h) => ({ n: h.n, x: h.x, y: h.y, name: h.name, call: calls[h.n] || '' })) : [], names: (ex.detail || []).map((d) => d.s).concat(ex.names || []).filter((n, i, arr) => arr.indexOf(n) === i), tips: ex.tips || [], src: ex.source || null };
 		}),
 	};
@@ -655,8 +657,6 @@ function spawnZones(m) {
 	return { src: spawnData.source, respawns: d.respawns, matches: d.matches, hills: Object.keys(d.hills).reduce((o, n) => { o[n] = { own: side(d.hills[n], 3), enemy: side(d.hills[n], 4) }; return o; }, {}) };
 }
 // The spawn-blocking tool: every zone of each hill, how close a player must be to close one, names for places, and tips.
-const liveBooks = {}; // filled by blockInfo(), used by the live match page
-function blockInfoAll() { maps.forEach((m) => { if (!liveBooks[m.slug]) blockInfo(m); }); }
 function blockInfo(m) {
 	const d = spawnData.maps[m.slug];
 	if (!d || !has(m, 'hp')) return null;
@@ -665,51 +665,51 @@ function blockInfo(m) {
 	const places = defaultCallouts(m).map((c) => { const h = hillAt(c); return h ? { s: c.s, x: h.x, y: h.y, of: h.n } : { s: c.s, x: c.x, y: c.y }; });
 	const opts = { hills: m.hp.hills, zones: d.hills, range, rate: blockData.rate, places, skip: powerData.skip[m.slug] || [], power: powerData.spots[m.slug] };
 	const spots = roleSpots(opts);
-	liveBooks[m.slug] = livePlans(Object.assign({ spawns: m.official.spawns }, opts));
-	return { spots, all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, power: powerData.source, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
+	return { rotate: rotations(Object.assign({ spawns: m.official.spawns }, opts)), spots, all: d.hills, range: blockData.range.map((v) => +(v * d.scale).toFixed(4)), rate: blockData.rate, tips: blockData.tips[m.slug] || {}, general: blockData.general, power: powerData.source, places: defaultCallouts(m).filter((c) => c.s.length > 1).map((c) => [c.s, c.x, c.y]) };
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
-// The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).
-function matchPage() {
-	return '<div class="container home-board"><h1 class="sr">MW4 Hub</h1><div class="bd" data-board><noscript><p class="muted">Turn on JavaScript for the map board, or open <a href="./maps/">Maps</a>.</p></noscript></div><p class="install muted" data-install hidden></p></div>' +
-		'<dialog class="ph sq-dlg" data-squad-dialog aria-labelledby="sq-title"><div class="ph-head"><h2 id="sq-title">Your squad</h2><button type="button" class="btn btn-sm" data-dlg-close>Close</button></div><div data-squad></div></dialog>' + teamDataScript();
+// The map plan page: one screen per map with every tool named beside it (drawn by squad.js).
+const squadDialog = () => '<dialog class="ph sq-dlg" data-squad-dialog aria-labelledby="sq-title"><div class="ph-head"><h2 id="sq-title">Player names</h2><button type="button" class="btn btn-sm" data-dlg-close>Close</button></div><div data-squad></div></dialog>';
+function planPage() {
+	return '<div class="container ws"><h1 class="sr">Map plans</h1><div class="bd" data-board><noscript><p class="muted">Turn on JavaScript to see the map plans.</p></noscript></div></div>' + squadDialog() + teamDataScript();
 }
-// Addresses from before the Match page took over Match Night and Squad. The map, mode and any squad in the link carry over.
-function movedPage(hash) {
+// The same tool list on the drawing page, where Draw is the one that is open. Map and mode live in the planner's own panel.
+function drawHead(m, r) {
+	return '<nav class="ws-tools is-top" aria-label="Map tools" data-draw-tools>' + TOOLS.map((t) => '<a data-tool-link="' + t.k + '" data-modes="' + t.modes.join(' ') + '" href="' + (t.k === 'draw' ? './' : r + 'plan/?map=' + m.slug + '&amp;show=' + t.k) + '"' + (t.k === 'draw' ? ' class="is-on" aria-current="page"' : '') + '>' + toolIcon(t.icon) + '<b>' + t.name + '</b><span>' + t.text + '</span></a>').join('') + '</nav>';
+}
+function teamPage() {
+	return '<div class="team-page"><p class="muted">Type your players in and their names show on every map plan, next to their job.</p><div class="card card-pad" data-squad></div></div>' + teamDataScript();
+}
+// The start page: what the site is for, pick a map, and a plain way to every tool.
+function homePage() {
+	const short = { hp: 'Hardpoint', snd: 'S&amp;D', hj: 'Hijack' };
+	const find = [
+		['See who does what on a hill', 'Each player\u2019s job and where to stand', 'plan/?mode=hp&amp;show=jobs', 'jobs'],
+		['Find where the enemy spawns', 'Measured from pro matches, hill by hill', 'plan/?mode=hp&amp;show=spawns', 'spawns'],
+		['Push them to a worse spawn', 'Drag your players and see where they go next', 'plan/?mode=hp&amp;show=block', 'block'],
+		['Rotate on time', 'When each player leaves, and for where', 'plan/?mode=hp&amp;show=rotate', 'rotate'],
+		['Look at the bomb sites', 'Photos of A and B on every S&amp;D map', 'plan/?mode=snd&amp;show=sites', 'sites'],
+		['Learn the callouts', 'The names your team will shout', 'plan/?show=notes', 'notes'],
+	], also = [
+		['Pick a class', 'What to run in Ranked, CMG and Warzone', 'ranked-loadouts/'],
+		['Learn your role', 'Main AR, Flex, Entry and Second SMG', 'roles/'],
+		['Add your team', 'Names, saved plans and your win record', 'team/'],
+	];
+	return '<div class="container hm"><section class="sign hm-sign"><div><h1>Plan your next match</h1><p>Every Ranked map in Modern Warfare 4: who goes where, where teams spawn, and when to rotate.</p></div><ol><li><b>1</b>Pick a map</li><li><b>2</b>Read the plan</li><li><b>3</b>Draw your own and send it</li></ol></section>' +
+		'<p class="hm-back" data-resume hidden></p>' +
+		'<section aria-labelledby="hm-maps"><h2 id="hm-maps">Pick a map</h2><div class="hm-maps">' + maps.map((m) => '<article class="hm-map"><a class="hm-pic" href="plan/?map=' + m.slug + '&amp;mode=' + m.modes[0] + '" tabindex="-1" aria-hidden="true">' + (m.hero ? '<img src="' + esc(m.hero) + '" alt="" loading="lazy" decoding="async">' : '') + '</a><h3>' + esc(m.name) + '</h3><p>' + m.modes.map((k) => '<a href="plan/?map=' + m.slug + '&amp;mode=' + k + '" aria-label="' + esc(m.name + ' ' + MODE_NAMES[k]) + '">' + short[k] + '</a>').join('') + '</p></article>').join('') + '</div></section>' +
+		'<section aria-labelledby="hm-find"><h2 id="hm-find">Or start with what you need</h2><ul class="hm-find">' + find.map((f) => '<li><a href="' + f[2] + '">' + toolIcon(TOOLS.find((t) => t.k === f[3]).icon) + '<span><b>' + f[0] + '</b>' + f[1] + '</span></a></li>').join('') + '</ul></section>' +
+		'<section aria-labelledby="hm-also"><h2 id="hm-also">Get your team ready</h2><ul class="hm-find">' + also.map((f, i) => '<li><a href="' + f[2] + '">' + toolIcon(NAV[2 + i][2]) + '<span><b>' + f[0] + '</b>' + f[1] + '</span></a></li>').join('') + '</ul></section>' +
+		'<p class="install muted" data-install hidden></p></div>\n<script type="application/json" id="mw4-start">' + jsonForScript(maps.reduce((o, m) => { o[m.slug] = [m.name, m.modes]; return o; }, {})) + '</script>';
+}
+// Old addresses forward to where the thing lives now, keeping any map, mode or link data.
+function movedPage(to) {
+	const q = to.indexOf('?') < 0 ? '' : to.slice(to.indexOf('?') + 1), p = to.split('?')[0];
 	return '<!doctype html>\n<html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(site.name) + '</title>' +
-		'<script>location.replace("../" + location.search + (location.hash || "' + hash + '"));</script><noscript><meta http-equiv="refresh" content="0;url=../"></noscript></head><body style="background:#0e131a;color:#dce5ef"><p>This page moved. <a href="../" style="color:#fff">Open Match</a></p></body></html>\n';
+		'<script>(function(){var s=new URLSearchParams(' + JSON.stringify(q) + ');new URLSearchParams(location.search).forEach(function(v,k){s.set(k,v);});var t=s.toString();location.replace(' + JSON.stringify(p) + '+(t?"?"+t:"")+location.hash);})();</script><noscript><meta http-equiv="refresh" content="0;url=' + esc(to) + '"></noscript></head><body style="background:#252627;color:#f3f1ea"><p>This page moved. <a href="' + esc(to) + '" style="color:#fff">Open it</a></p></body></html>\n';
 }
-// ---------- live match and playbook (live-engine.js, live.js, playbook.js) ----------
-function liveData() {
-	const DUTY = { ar: 'Spawn control', flex: 'Flex and support', entry: 'Entry', sub: 'Hill' };
-	const demoMap = { slug: 'demo', name: liveDemo.name, img: '', area: [0, 0, 1, 1], hills: liveDemo.hills.map((h, i) => ({ x: h[0], y: h[1], name: ['One', 'Two', 'Three', 'Four', 'Five'][i] })), sides: liveDemo.sides, places: [], book: Object.assign({ kind: 'team' }, liveDemo.book) };
-	return {
-		roles: roleData.roles.map((r) => ({ key: r.key, name: r.name, short: r.short, color: r.color, duty: DUTY[r.key] })), rules: liveRules.sets, demo: demoMap,
-		maps: maps.filter((m) => liveBooks[m.slug]).map((m) => { const calls = (extras[m.slug] || {}).hillCalls || {}; return { slug: m.slug, name: m.name, img: '../' + smallMap(m), area: m.area, hills: m.hp.hills.map((h) => ({ x: h.x, y: h.y, name: calls[h.n] || h.name.replace(/ \(.*\)$/, '') })), sides: liveBooks[m.slug].sides, places: defaultCallouts(m).filter((c) => c.k !== 'hill' && c.s.length > 1).map((c) => [c.s, c.x, c.y]), book: liveBooks[m.slug].book }; }),
-	};
-}
-const liveScript = () => '\n<script type="application/json" id="mw4-live-data">' + jsonForScript(liveData()) + '</script>';
-const livePage = () => '<div data-live data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use the live match screen.</p></noscript></div>' + liveScript();
-const playbookPage = () => '<div data-playbook><noscript><p class="muted">Turn on JavaScript to edit plans.</p></noscript></div>' + liveScript();
 function logPage() {
 	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
-}
-// Player stats (stats-engine.js, stats-share.js, stats.js).
-function statsPage() {
-	return '<div data-stats data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use your stats.</p></noscript></div>\n<script type="application/json" id="mw4-stats-data">' + jsonForScript({ maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })), roles: roleData.roles.map((r) => ({ key: r.key, name: r.name })), providers: statsProviders.providers }) + '</script>';
-}
-// Game review (review-engine.js, review-vision.js, review.js).
-const REVIEW_GUIDE = [
-	'In Modern Warfare 4, open Theater and pick the finished match.',
-	'For each player Theater lets you watch, switch to their first-person view and play the match from the very start.',
-	'Record the screen while it plays: the Create or Capture button on a console, or OBS or the GPU recorder on PC. One file per player, named after the player.',
-	'Keep the HUD on, with the minimap and kill feed in view. Use the same HUD layout for every recording.',
-	'Let it run to the end without pausing, rewinding or changing speed. If you have to, note where, and mark it as a cut.',
-	'Optional: one more pass with the free camera from above, to check positions against.',
-	'Add the files here, say whose view each one is, set up the first one, then press Read.',
-];
-function reviewPage() {
-	return '<div data-review data-assets="../assets/"><noscript><p class="muted">Turn on JavaScript to use game review.</p></noscript></div>\n<script type="application/json" id="mw4-review-data">' + jsonForScript({ guide: REVIEW_GUIDE, maps: maps.filter((m) => m.modes.length).map((m) => ({ slug: m.slug, name: m.name, img: '../' + smallMap(m), modes: m.modes, hills: has(m, 'hp') ? m.hp.hills.map((h) => ({ x: h.x, y: h.y })) : [] })), demo: { slug: 'demo', name: liveDemo.name, img: '', modes: ['hp'], hills: liveDemo.hills.map((h) => ({ x: h[0], y: h[1] })) } }) + '</script>';
 }
 function defaultCallouts(m) {
 	const ex = extras[m.slug] || {}, calls = ex.hillCalls || {}, off = m.official || {}, out = [];
@@ -738,7 +738,7 @@ function planner(m, r) {
 		coaching: roleData.coaching,
 		user: { loggedIn: false, name: '', canEdit: false, team: '', loginUrl: '', registerUrl: '' },
 		rest: { root: '', nonce: '' },
-		links: { maps: r + 'maps/', myPlans: r + 'my-plans/', bombSites: r + 'bomb-sites/' },
+		links: { maps: r + 'plan/', myPlans: r + 'my-plans/', bombSites: r + 'plan/?mode=snd&show=sites&map=' + m.slug },
 	};
 	let h = '<div class="mw4-planner" id="mw4-planner"><div class="pl-stage" id="pl-stage" tabindex="0" role="application" aria-label="' + esc(m.name + ' map. Drag to pan, scroll or pinch to zoom.') + '">';
 	if (m.image) h += '<img class="pl-img" id="pl-img" src="' + r + esc(smallMap(m)) + '" width="' + (+m.image.w) + '" height="' + (+m.image.h) + '" alt="' + esc(m.name + ' minimap') + '" draggable="false" decoding="async" fetchpriority="high">';
@@ -785,24 +785,22 @@ for (const f of used) {
 for (const f of ['CNAME', 'robots.txt']) if (fs.existsSync(path.join(SRC, f))) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
-write('index.html', layout({ depth: 0, active: 'match', bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: matchPage(), scripts: ['squad.js'] }));
-write('maps/index.html', standardPage('maps', mapsGrid('../'), { tabs: 'maps' }));
-write('bomb-sites/index.html', standardPage('bomb-sites', bombSites('../'), { active: 'maps', tabs: 'maps' }));
+write('index.html', layout({ depth: 0, active: 'home', bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: homePage(), scripts: ['start.js'] }));
 write('ranked-loadouts/index.html', standardPage('ranked-loadouts', rankedLoadouts(), { active: 'loadouts' }));
 write('warzone/index.html', standardPage('warzone', warzone('../'), { active: 'loadouts' }));
-write('roles/index.html', standardPage('roles', rolesGuide(), { tabs: 'roles' }));
-write('my-plans/index.html', standardPage('my-plans', myPlans(), { active: 'maps', tabs: 'maps', scripts: ['plans-local.js'] }));
+write('roles/index.html', standardPage('roles', rolesGuide()));
+write('my-plans/index.html', standardPage('my-plans', myPlans(), { active: 'team', tabs: 'team', scripts: ['plans-local.js'] }));
 write('credits/index.html', standardPage('credits', credits()));
 write('updates/index.html', standardPage('updates', whatChanged()));
 // Installable on a phone: manifest and a small offline fallback. The service worker always asks the network
 // first, so a visitor who is online never sees an old copy; the cache is only used when there is no connection.
 write('manifest.webmanifest', JSON.stringify({
-	name: site.name, short_name: site.name, description: site.tagline, start_url: './?source=app', scope: './', display: 'standalone', background_color: '#0e131a', theme_color: '#0e131a',
+	name: site.name, short_name: site.name, description: site.tagline, start_url: './?source=app', scope: './', display: 'standalone', background_color: '#252627', theme_color: '#252627',
 	icons: [{ src: 'images/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'images/icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'images/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
-	shortcuts: [{ name: 'Match', url: './' }, { name: 'Maps', url: './maps/' }, { name: 'Loadouts', url: './ranked-loadouts/' }],
+	shortcuts: [{ name: 'Map plans', url: './plan/' }, { name: 'Loadouts', url: './ranked-loadouts/' }, { name: 'My team', url: './team/' }],
 }, null, 1));
 write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only read when the network fails. */\n" +
-	"var CACHE = 'mw4hub-v3';\n" +
+	"var CACHE = 'mw4hub-v4';\n" +
 	"self.addEventListener('install', function () { self.skipWaiting(); });\n" +
 	"self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });\n" +
 	"self.addEventListener('fetch', function (e) {\n" +
@@ -813,33 +811,22 @@ write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only re
 	"\t\treturn res;\n" +
 	"\t}).catch(function () { return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) { return hit || Response.error(); }); }));\n" +
 	"});\n");
-write('match/index.html', movedPage(''));
-blockInfoAll();
-write('live/index.html', standardPage('live', livePage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'live.js'] }));
-write('playbook/index.html', standardPage('playbook', playbookPage(), { active: 'roles', tabs: 'roles', live: true, scripts: ['live-engine.js', 'playbook.js'] }));
-write('log/index.html', standardPage('log', logPage(), { tabs: 'log', scripts: ['log.js'] }));
-write('review/index.html', standardPage('review', reviewPage(), { active: 'log', tabs: 'log', stats: true, review: true, scripts: ['stats-engine.js', 'stats-share.js', 'review-engine.js', 'review-vision.js', 'review.js'] }));
-{
-	// The made-up demo match and the track file template, both made from the same code the tests use.
-	const E = require('./src/assets/review-engine.js'), FX = require('./tools/review-fixture.js'), R = E.create({ id: 'demo', map: 'demo', mode: 'hp', names: FX.names(), demo: true, made: 1 });
-	E.importJSON(R, JSON.stringify({ rows: FX.rows() }), 'Made-up match'); R.step = 'review'; R.meta.dur = FX.D; R.meta.date = 'Demo';
-	R.comments = E.notes([{ id: 'demo1', by: { fp: 'coach', name: 'Coach' }, at: 1, ed: 1, t: 38600, pid: 'u1', life: 1, hill: 1, text: 'Who was covering the back stairs when we left for P2? @Flex', draw: [[0.36, 0.64], [0.3, 0.52], [0.36, 0.4], [0.5, 0.38]] }, { id: 'demo2', parent: 'demo1', by: { fp: 'flex', name: 'Flex' }, at: 2, ed: 2, t: 38600, text: 'Nobody. I had already crossed.' }]);
-	write('assets/review-demo.json', JSON.stringify(R));
-	const ex = [{ row: 'sample', t_ms: 0, player: 'us1', x: 0.12, y: 0.7, floor: 0, facing_deg: 90, confidence: 1, note: 'x and y run 0 to 1 from the top-left of the map picture. Facing: 0 is up, 90 is right. Leave it empty if unknown' }, { row: 'sample', t_ms: 250, player: 'us1', x: 0.125, y: 0.7, floor: 0, facing_deg: 92 }, { row: 'sample', t_ms: 250, player: 'them2', x: 0.8, y: 0.3, floor: 1, facing_deg: '', seen_by: 'us1', note: 'seen_by: this came from another player\u2019s recording' }, { row: 'kill', t_ms: 42000, player: 'them3', target: 'us1' }, { row: 'respawn', t_ms: 45000, player: 'us1', x: 0.1, y: 0.8 }, { row: 'hill', t_ms: 60000, value: 2 }, { row: 'score', t_ms: 60000, note: '61-37' }];
-	write('assets/review-template.csv', E.CSV.join(',') + '\n' + ex.map((r) => E.CSV.map((k) => (r[k] === undefined ? '' : /[,"]/.test(String(r[k])) ? '"' + String(r[k]).replace(/"/g, '""') + '"' : r[k])).join(',')).join('\n') + '\n');
-}
-write('stats/index.html', standardPage('stats', statsPage(), { active: 'log', tabs: 'log', stats: true, scripts: ['stats-engine.js', 'stats-share.js', 'stats.js'] }));
-{
-	// Files people can fill in and import, made from the same column list the importer reads.
-	const E = require('./src/assets/stats-engine.js'), ex = { start: '2026-12-29 20:15', map: 'Lotus', mode: 'Hardpoint', playlist: 'Ranked Play', role: 'ar', result: 'win', us: 250, them: 198, minutes: 9.5, kills: 24, deaths: 17, assists: 6, hill: '1:32', note: 'Example line, delete it' };
-	write('assets/stats-template.csv', E.CSV.join(',') + '\n' + E.CSV.map((k) => (ex[k] === undefined ? '' : /,/.test(ex[k]) ? '"' + ex[k] + '"' : ex[k])).join(',') + '\n');
-	write('assets/stats-template.json', JSON.stringify({ v: 1, matches: [ex] }, null, 1) + '\n');
-}
-write('squad/index.html', movedPage('#squad'));
+write('log/index.html', standardPage('log', logPage(), { active: 'team', tabs: 'team', scripts: ['log.js'] }));
+write('team/index.html', standardPage('team', teamPage(), { active: 'team', tabs: 'team', scripts: ['squad.js'] }));
+write('plan/index.html', layout({ depth: 1, active: 'plan', bodyClass: 'is-plan', title: 'Map plans \u2013 ' + site.name, description: 'Every Ranked map: who does what, where teams spawn, how to rotate, and a board to draw your own plan.', content: planPage(), scripts: ['squad.js'] }));
+write('squad/index.html', movedPage('../team/'));
+// Addresses from before the redesign, and from the live and tracking pages that were taken off (2026-12-29).
+write('match/index.html', movedPage('../plan/'));
+write('maps/index.html', movedPage('../'));
+write('bomb-sites/index.html', movedPage('../plan/?mode=snd&show=sites'));
+write('live/index.html', movedPage('../plan/?mode=hp&show=rotate'));
+write('playbook/index.html', movedPage('../plan/?mode=hp&show=rotate'));
+write('stats/index.html', movedPage('../log/'));
+write('review/index.html', movedPage('../'));
 for (const m of maps) {
 	write('maps/' + m.slug + '/index.html', layout({
-		depth: 2, active: 'maps', map: m.slug, bodyClass: 'is-planner', planner: true, scripts: ['planner.js'],
-		title: m.name + ' Map Planner: ' + m.modes.map((k) => ({ hp: 'Hardpoint', snd: 'S&D', hj: 'Hijack' })[k]).join(', ') + ' \u2013 ' + site.name, description: m.description, content: planner(m, '../../'),
+		depth: 2, active: 'plan', map: m.slug, bodyClass: 'is-planner', planner: true, scripts: ['planner.js'],
+		title: m.name + ' Map Planner: ' + m.modes.map((k) => ({ hp: 'Hardpoint', snd: 'S&D', hj: 'Hijack' })[k]).join(', ') + ' \u2013 ' + site.name, description: m.description, content: drawHead(m, '../../') + planner(m, '../../'),
 	}));
 }
 write('404.html', layout({
@@ -847,23 +834,7 @@ write('404.html', layout({
 	content: '<div class="container notfound">\n\t<b>404</b>\n\t<h1 style="font-size:2rem;margin-top:.4em">Off the map.</h1>\n\t<p class="muted">That page was not found. Head back to base.</p>\n\t<p><a class="btn btn-primary" href="' + (site.base || '/') + '">Back home</a></p>\n</div>',
 }));
 
-// The coverage table for the repo: which hills, sides and roles have a plan, and what kind.
-{
-	const L = require('./src/assets/live-engine.js'), kinds = { suggested: 'S', team: 'Team', none: 'T' };
-	let md = '# Live match: plan coverage\n\nMade by `node build.js`. S = suggested by this site from pro spawn data. T = timing and general duties only. No plan has been verified by a pro team, and team plans stay on each team\u2019s devices, so they are not counted here. Each cell covers holding, rotating and breaking.\n';
-	Object.keys(liveBooks).forEach((slug) => { const m = maps.find((x) => x.slug === slug), b = liveBooks[slug], d = L.DUTIES; md += '\n## ' + m.name + '\n\n| Hill | ' + ['a', 'b'].map((s) => d.map((r) => b.sides[s].name + ' ' + r).join(' | ')).join(' | ') + ' |\n|' + '---|'.repeat(9) + '\n' + m.hp.hills.map((h) => '| P' + h.n + ' | ' + ['a', 'b'].map((s) => d.map((r) => (['hold', 'rotate', 'break'].every((p) => b.book.entries[L.key(h.n, s, r, p)]) ? kinds.suggested : kinds.none)).join(' | ')).join(' | ') + ' |').join('\n') + '\n'; });
-	md += '\nMaps with no Hardpoint in the pool (Coal, Silkworm) are not on the live screen.\n';
-	fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'docs/live-coverage.md'), md);
-}
-// The metric dictionary for the repo, from the same list the page uses.
-{
-	const E = require('./src/assets/stats-engine.js'), unit = { n: 'count', d1: 'number', d2: 'ratio', pct: 'percent', time: 'minutes and seconds' }, name = (k) => ({ mins: 'match length', r: 'result', rounds: 'S&D score' })[k] || E.F[k].name.toLowerCase();
-	let md = '# Player stats: metric definitions\n\nMade by `node build.js` from `src/assets/stats-engine.js`. Every metric uses only matches that have all of its inputs, and the page shows how many that was. A missing input is never counted as zero. If the sum cannot be worked out, the page says Unavailable. Zero deaths with at least one kill shows as Deathless with the kill count.\n';
-	['Match totals', 'Objective results', 'Rounds'].forEach((g) => { md += '\n## ' + g + '\n\n| Metric | Formula | Needs | Unit |\n|---|---|---|---|\n' + E.METRICS.filter((m) => m.group === g).map((m) => '| ' + m.name + ' | ' + m.formula + ' | ' + m.needs.map(name).join(', ') + ' | ' + unit[m.unit] + ' |').join('\n') + '\n'; });
-	md += '\n## Where the inputs come from\n\nActivision download: result, length, kills, deaths, assists, score, damage dealt and taken, headshots, shots, hits, longest streak, speed, time moving, skill value. Scoreboard picture, CSV, JSON or typed: whatever is on the scoreboard, including hill time, objective numbers and team score. Each number remembers its source.\n\n## Not available from any source yet\n\n' + E.WAITING.map((w) => '- **' + w.name + '** (' + w.group.toLowerCase() + '). ' + w.why).join('\n') + '\n';
-	fs.writeFileSync(path.join(ROOT, 'docs/stats-metrics.md'), md);
-}
-console.log('Built ' + (14 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
+console.log('Built ' + (11 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
 console.log('  maps: ' + maps.length + ', classes: ' + liveBuilds.length + ', warzone weapons: ' + liveWarzone.length + ', warzone maps: ' + wzmaps.length + ', built for ' + TODAY);
 const missing = [];
 for (const f of used) if (!fs.existsSync(path.join(SRC, f))) missing.push(f);
