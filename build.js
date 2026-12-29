@@ -53,6 +53,10 @@ function fmtDate(iso) {
 function assetVer(file) {
 	return crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, 'assets', file))).digest('hex').slice(0, 8);
 }
+// A picture's address changes when the picture does, so nobody is left with an old copy from their browser's cache.
+function imgVer(file) {
+	return file + '?v=' + crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, file))).digest('hex').slice(0, 8);
+}
 function write(rel, html) {
 	const dst = path.join(OUT, rel);
 	fs.mkdirSync(path.dirname(dst), { recursive: true });
@@ -644,13 +648,13 @@ function defaultCallouts(m) {
 	(ex.detail || []).forEach((d, i) => out.push({ id: 'd' + i, s: d.s, x: d.x, y: d.y, k: 'detail' }));
 	return out;
 }
-const smallMap = (m) => 'images/maps/' + m.slug + '-map-900.webp';
+const smallMap = (m) => imgVer('images/maps/' + m.slug + '-map-900.webp');
 function planner(m, r) {
 	const ex = extras[m.slug] || {}, off = m.official || {};
 	const data = {
 		map: {
 			id: m.id || 0, slug: m.slug, name: m.name, url: r + 'maps/' + m.slug + '/', location: m.location || '', size: m.size || '', description: m.description || '',
-			image: m.image ? { url: r + m.image.file, small: r + smallMap(m), w: m.image.w, h: m.image.h } : null,
+			image: m.image ? { url: r + imgVer(m.image.file), small: r + smallMap(m), w: m.image.w, h: m.image.h } : null,
 			hp: m.hp || { hills: [] }, snd: m.snd || null, intel: { hp: (m.intel && m.intel.hp) || [], snd: (m.intel && m.intel.snd) || [] }, sources: m.sources || [], ranked: !!m.ranked, modes: m.modes, hj: m.hj ? { spawns: m.hj.spawns, spike: m.hj.spike, spots: m.hj.spots || [], commStations: m.hj.commStations || [] } : null,
 			callouts: defaultCallouts(m), calloutNames: ex.names || [], tips: ex.tips || [], tipSource: ex.source || null,
 			spawns: off.spawns || [], dom: off.dom || [],
@@ -672,7 +676,7 @@ function bombSites(r) {
 	let h = '<div class="bs-grid">';
 	for (const m of sndMaps) {
 		const thumb = 'images/maps/' + m.slug + '-map-900.webp';
-		const img = fs.existsSync(path.join(SRC, thumb)) ? thumb : (m.image && m.image.file);
+		const img = fs.existsSync(path.join(SRC, thumb)) ? imgVer(thumb) : (m.image && m.image.file);
 		const src = m.sources && m.sources.snd;
 		const photos = (m.snd.photos || []);
 		h += '<article class="card bs-card reveal" id="' + esc(m.slug) + '"><div class="bs-map">' + (img ? '<img src="' + r + esc(img) + '" alt="' + esc(m.name + ' minimap with the A and B bomb sites marked') + '" loading="lazy" decoding="async">' : '');
