@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
 	const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 	// Weapon pictures are loaded by link from callofduty.com. The checks never call out to it: a stand-in picture
 	// is served instead, and one context refuses the request to prove the page copes without the pictures.
-	const GUN_HOST = /^https:\/\/imgs\.callofduty\.com\//;
+	const GUN_HOST = /^https:\/\/(imgs|www)\.callofduty\.com\/content\//;
 	let standIn = null;
 	{
 		const sp = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -56,7 +56,7 @@ const server = http.createServer((req, res) => {
 	await shot('home', true);
 	// Every internal link on every top page resolves.
 	const seen = new Set();
-	for (const p of ['', 'maps/', 'match/', 'squad/', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
+	for (const p of ['', 'maps/', 'match/', 'squad/', 'log/', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
 		await go(p);
 		for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href))) if (href.startsWith(base)) seen.add(href.split('#')[0]);
 		await shot(p.replace(/\//g, '') || 'index', true);
@@ -64,6 +64,18 @@ const server = http.createServer((req, res) => {
 	for (const href of seen) { const r = await ctx.request.get(href); if (r.status() !== 200) problems.push('broken link ' + href); }
 
 	await go('ranked-loadouts/');
+	// Ranked Preseason: the fixed classes open first; every role has a pick in both sets; links mark one class.
+	const PS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'presets.json'), 'utf8'));
+	if (PS.active) {
+		expect(await page.locator('[data-ps-set=respawn] .ps-class:visible').count() === PS.classes.filter((c) => c.respawn).length && await page.locator('[data-ps-set=respawn] .ps-role:visible').count() === 4, 'preseason: respawn classes and four role picks');
+		await page.click('[data-ps-mode=snd]');
+		expect(await page.locator('[data-ps-set=snd] .ps-class:visible').count() === PS.classes.length && await page.locator('[data-ps-set=respawn] .ps-class:visible').count() === 0, 'preseason: S&D classes');
+		expect((await page.$$eval('.ps-pick, .ps-alt', (as) => as.filter((x) => !document.getElementById(x.getAttribute('href').slice(1))).length)) === 0, 'preseason: every pick points at a class');
+		await shot('preseason', true);
+		await page.goto('about:blank'); await go('ranked-loadouts/#p-snd-9');
+		expect(await page.locator('#p-snd-9.is-on').isVisible(), 'preseason: a link opens and marks one class');
+		await page.click('[data-seg] [data-tab=loadouts]');
+	}
 	// Loadout screen: a list on the left, the picked loadout on the right as slot tiles.
 	// The Loadouts tab carries the number of current classes. When every class has aged out (no source has shown it in use
 	// inside the cut-off) the page says so instead of drawing an empty class screen, and the class checks below are skipped.
@@ -157,7 +169,7 @@ const server = http.createServer((req, res) => {
 		const names = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 		for (let i = 0; i < 4; i++) await sp.fill('[data-sq-n="' + i + '"]', names[i]);
 		await sp.waitForFunction(() => document.querySelectorAll('.sq-card').length === 4);
-		expect((!hasClasses || await sp.locator('.sq-card .sq-guns a').count() >= 4) && await sp.locator('.sq-card .sq-jobs li').count() >= 8, 'squad: each player card has a class and jobs');
+		expect((!(hasClasses || PS.active) || await sp.locator('.sq-card .sq-guns a').count() >= 4) && await sp.locator('.sq-card .sq-jobs li').count() >= 8, 'squad: each player card has a class and jobs');
 		await sp.locator('.sq-card').first().locator('[data-sq-mode=snd]').click();
 		expect(await sp.locator('.sq-card').first().locator('[data-sq-mode=snd].is-on').count() === 1, 'squad: mode tabs switch the jobs');
 		await sp.selectOption('[data-sq-r="0"]', 'entry');
@@ -178,7 +190,7 @@ const server = http.createServer((req, res) => {
 		await sp.click('[data-mt-map="' + other.slug + '"]');
 		await sp.click('[data-mt-mode="' + other.modes[1] + '"]');
 		expect(sp.url().includes('map=' + other.slug) && sp.url().includes('mode=' + other.modes[1]) && (await sp.locator('.mt-plan h3').innerText()).startsWith(other.name), 'match night: map and mode switch and are kept in the address');
-		expect(await sp.locator('.mt-role .mt-class').count() === (hasClasses ? 4 : 0), 'match night links each role to its class');
+		expect(await sp.locator('.mt-role .mt-class').count() === (hasClasses || PS.active ? 4 : 0), 'match night links each role to its class');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'match.png'), fullPage: true });
 		await sp.goto(base, { waitUntil: 'networkidle' });
 		expect(await sp.locator('.continue').isVisible() && (await sp.locator('.continue b').innerText()).includes(maps[1].name), 'home offers the map used last');
@@ -211,6 +223,7 @@ const server = http.createServer((req, res) => {
 		await bare.route(GUN_HOST, (r) => r.abort());
 		const bp = await bare.newPage();
 		await bp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
+		if (PS.active) await bp.click('[data-seg] [data-tab=loadouts]');
 		await bp.waitForFunction(() => document.querySelectorAll('.ld-view:not([hidden]) .gun-pic.is-missing').length === 4).catch(() => {});
 		if (hasClasses) expect(await bp.locator('.ld-view:visible .gun-pic:visible').count() === 0 && (await bp.locator('.ld-view:visible .ld-primary .ld-n').innerText()).trim().length > 0, 'loadouts still read without the weapon pictures');
 		await bare.close();
@@ -221,6 +234,7 @@ const server = http.createServer((req, res) => {
 		const lp = await late.newPage();
 		await lp.clock.install({ time: new Date(Date.now() + 40 * 86400000) });
 		await lp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
+		if (PS.active) { expect(await lp.locator('.ps-class:visible').count() > 0, 'preseason classes stay up when the custom classes are stale'); await lp.click('[data-seg] [data-tab=loadouts]'); }
 		expect(await lp.locator('.lo-stale').count() === 1 && await lp.locator('.ld-view:visible').count() === 0 && !(await lp.locator('.ld').isVisible()), 'stale loadouts are hidden');
 		if (hasClasses) { await lp.click('.lo-stale button');
 			expect(await lp.locator('.ld-view:visible').count() === 1, 'stale loadouts can be shown on request'); }
@@ -397,7 +411,38 @@ const server = http.createServer((req, res) => {
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-home.png') });
 	await mp.goto(base + 'maps/' + m0.slug + '/', { waitUntil: 'networkidle' });
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-planner.png') });
+	await mp.goto(base + 'maps/lotus/', { waitUntil: 'networkidle' });
+	await mp.waitForSelector('.mw4-planner.is-ready');
+	const lab = () => mp.$$eval('.pl-svg .co:not([display])', (gs) => { const b = gs.map((g) => g.getBoundingClientRect()); let hit = 0; b.forEach((a, i) => b.slice(i + 1).forEach((c) => { if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) hit++; })); return { n: b.length, hit, det: gs.filter((g) => g.classList.contains('co-detail')).length }; });
+	const l0 = await lab();
+	if (l0.hit || !l0.n || l0.det) problems.push('phone map labels zoomed out: ' + JSON.stringify(l0));
+	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-lotus.png') });
+	for (let i = 0; i < 3; i++) { await mp.locator('[data-zoom=in]').tap(); await mp.waitForTimeout(450); }
+	const l1 = await lab();
+	if (l1.hit || !l1.det) problems.push('phone map labels zoomed in: ' + JSON.stringify(l1));
+	// Match log: add, bad input, delete and undo, reload, weakest map, share link.
+	{
+		await mp.goto(base + 'log/?map=munition&mode=hj', { waitUntil: 'networkidle' });
+		const lx = (ok, what) => { if (!ok) problems.push('match log: ' + what); };
+		lx(await mp.inputValue('[name=m]') === 'munition' && await mp.inputValue('[name=k]') === 'hj', 'opens on the map from Match Night');
+		const add = async (u, t) => { await mp.fill('[name=u]', String(u)); await mp.fill('[name=t]', String(t)); await mp.click('[data-lg-form] [type=submit]'); };
+		await add(200, 200); lx(/level/.test(await mp.locator('.lg-err').innerText()) && await mp.locator('.lg-list li').count() === 0, 'a level score is refused');
+		await add(120, 300); await add(210, 300); await add(300, 90);
+		lx(await mp.locator('.lg-list li').count() === 3 && /1 of 3/.test(await mp.locator('.lg-weak').innerText()), 'three matches saved and the weak map named');
+		await mp.locator('[data-lg-del]').first().click(); lx(await mp.locator('.lg-list li').count() === 2, 'delete');
+		await mp.click('[data-lg-undo]'); lx(await mp.locator('.lg-list li').count() === 3, 'undo');
+		await mp.reload({ waitUntil: 'networkidle' }); lx(await mp.locator('.lg-list li').count() === 3, 'kept after reload');
+		if (await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('match log is wider than a phone');
+		if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-log.png'), fullPage: true });
+		const hash = await mp.evaluate(() => '#l=' + btoa(localStorage.getItem('mw4hub:log')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+		const c2 = await browser.newContext(), p2 = await c2.newPage();
+		await p2.goto(base + 'log/' + hash, { waitUntil: 'networkidle' }); await p2.click('[data-lg-merge]');
+		lx(await p2.locator('.lg-list li').count() === 3, 'a shared link adds the matches');
+		if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, 'log.png'), fullPage: true });
+		await c2.close();
+	}
 	await mp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
+	if (PS.active) { if (await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('preseason classes are wider than a phone'); if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-preseason.png'), fullPage: true }); await mp.click('[data-seg] [data-tab=loadouts]'); }
 	if (await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('loadout screen is wider than a phone');
 	if (hasClasses) { await mp.locator('[data-ld-list=gun] .ld-item').last().scrollIntoViewIfNeeded();
 	await mp.locator('[data-ld-list=gun] .ld-item').last().tap();
@@ -405,7 +450,7 @@ const server = http.createServer((req, res) => {
 	if (await mp.$$eval('.ld-view:not([hidden]) .ld-slot, .ld-view:not([hidden]) .ld-att', (ts) => ts.filter((t) => t.scrollWidth > t.clientWidth + 1).length)) problems.push('a slot overflows on a phone');
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-loadouts.png'), fullPage: true });
 	await browser.close(); server.close();
-	console.log('Checked ' + (12 + maps.length) + ' pages and ' + seen.size + ' internal links at ' + (PREFIX || '/'));
+	console.log('Checked ' + (13 + maps.length) + ' pages and ' + seen.size + ' internal links at ' + (PREFIX || '/'));
 	console.log(problems.length ? 'PROBLEMS (' + problems.length + '):\n  ' + [...new Set(problems)].join('\n  ') : 'All checks passed.');
 	process.exit(problems.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

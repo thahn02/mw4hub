@@ -32,6 +32,7 @@ const rules = read('rules.json');
 const classData = read('classes.json');
 const weaponList = read('weapons.json');
 const gunImages = read('gun-images.json');
+const presets = read('presets.json');
 
 // Freshness. Anything not re-checked within these many days is left off the site, so a stale build can never be
 // shown as current. TODAY can be pinned (TODAY=2026-11-17 node build.js) for a repeatable build.
@@ -105,10 +106,10 @@ function layout(o) {
 		'<header class="site-header" id="top">\n\t<div class="header-inner">\n\t\t<a class="brand" href="' + url('') + '" aria-label="MW4 Hub home">' + brand + '</a>\n' +
 		'\t\t<nav class="main-nav" aria-label="Primary"><ul>' + nav(true) + '</ul></nav>\n' +
 		'\t\t<div class="header-actions"><a class="btn btn-ghost btn-sm" href="' + url('my-plans') + '">My Plans</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu"><span></span><span></span></button></div>\n\t</div>\n' +
-		'\t<div class="mobile-nav" id="mobile-nav" hidden><ul>' + nav(false) + '<li><a href="' + url('squad') + '">Squad</a></li><li><a href="' + url('my-plans') + '">My Plans</a></li></ul></div>\n</header>\n' +
+		'\t<div class="mobile-nav" id="mobile-nav" hidden><ul>' + nav(false) + '<li><a href="' + url('squad') + '">Squad</a></li><li><a href="' + url('log') + '">Match Log</a></li><li><a href="' + url('my-plans') + '">My Plans</a></li></ul></div>\n</header>\n' +
 		'<main id="main" class="site-main">\n' + o.content + '\n</main>\n' +
 		'<footer class="site-footer">\n\t<div class="container footer-inner">\n\t\t<div class="footer-brand"><a class="brand" href="' + url('') + '">' + brand + '</a><p>Ranked game plans, pro loadouts and interactive maps for Modern Warfare 4. Built for 4v4.</p></div>\n' +
-		'\t\t<nav class="footer-links" aria-label="Footer">' + NAV.map(([slug, label]) => '<a href="' + url(slug) + '">' + esc(label) + '</a>').join('') + '<a href="' + url('squad') + '">Squad</a><a href="' + url('my-plans') + '">My Plans</a><a href="' + url('credits') + '">Sources &amp; Credits</a></nav>\n' +
+		'\t\t<nav class="footer-links" aria-label="Footer">' + NAV.map(([slug, label]) => '<a href="' + url(slug) + '">' + esc(label) + '</a>').join('') + '<a href="' + url('squad') + '">Squad</a><a href="' + url('log') + '">Match Log</a><a href="' + url('my-plans') + '">My Plans</a><a href="' + url('credits') + '">Sources &amp; Credits</a></nav>\n' +
 		'\t\t<p class="disclaimer">MW4 Hub is an independent fan site. It is not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc. Map imagery and game data belong to their respective owners; see Sources &amp; Credits.</p>\n\t</div>\n</footer>\n' +
 		'<script>var MW4HUB = {"rest":"","nonce":""};</script>\n' +
 		'<script src="' + r + 'assets/hub.js?v=' + assetVer('hub.js') + '" defer></script>\n' +
@@ -158,6 +159,7 @@ function buildLegality(bd) {
 	const out = gunLegality(bd.weapon, bd.class);
 	out.ga = [];
 	const C = rules.cdl, M = rules.cmg;
+	if (M.arNeedsOptic && bd.class === 'Assault Rifle' && !(bd.attachments || []).some((x) => x.slot === 'Optic')) out.cmg.push('Assault rifles need an optic');
 	for (const at of bd.attachments || []) {
 		const label = at.name || at.type || at.slot, text = (at.type || '') + ' ' + (at.name || '');
 		if (inList(C.attachmentSlots, at.slot)) out.cdl.push(at.slot + ' attachments are restricted (' + label + ')');
@@ -165,6 +167,8 @@ function buildLegality(bd) {
 		if (inList(M.attachmentSlots, at.slot)) out.cmg.push(at.slot + ' attachments are banned (' + label + ')');
 		if (/silenc|suppress/i.test(text)) out.cmg.push('Silencers are banned (' + label + ')');
 		if (/rapid fire/i.test(text)) out.cmg.push('Rapid fire attachments are banned (' + label + ')');
+		if (at.slot === 'Muzzle' && /flash hider/i.test(text)) out.cmg.push('Flash hider muzzles are banned (' + label + ')');
+		if (inList((M.bannedOn || {})[bd.weapon], at.name)) out.cmg.push(at.name + ' is banned on the ' + bd.weapon);
 		if (/akimbo/i.test(text)) out.cmg.push('Akimbo is banned');
 		if (/headshot/i.test(text)) out.cmg.push('Headshot multiplier barrels are banned (' + label + ')');
 		if (at.slot === 'Underbarrel' && /launcher|40mm/i.test(text)) out.cmg.push('Launcher underbarrels are banned (' + label + ')');
@@ -339,14 +343,44 @@ function rulesPanel() {
 	h += '<div class="card card-pad rl-ga"><span class="eyebrow">' + esc(rules.ga.name) + '</span><p class="muted">' + esc(rules.ga.note) + '</p><ul>' + rules.ga.items.map((g) => '<li>' + esc(g.text) + ' <a class="lo-src" href="' + esc(g.source.url) + '" target="_blank" rel="noopener nofollow">' + esc(g.source.label) + '</a></li>').join('') + '</ul></div>';
 	return h;
 }
+// ---------- Ranked Preseason: the fixed classes (data/presets.json). Which one each role picks is this site's suggestion. ----------
+const PS_SETS = [['respawn', 'Hardpoint & Hijack'], ['snd', 'Search & Destroy']];
+const psNum = (c, set) => (set === 'snd' ? c.n : c.respawn);
+const psName = (c) => [c.weapon, c.variant, c.tactical === 'Smoke' ? 'Smoke' : c.lethal].filter(Boolean).join(' \u00b7 ');
+const psClass = (n) => presets.classes.find((c) => c.n === n);
+function presetPick(roleKey, set) {
+	const p = ((presets.roles || {})[roleKey] || {})[set];
+	if (!p) return null;
+	const one = (n) => { const c = psClass(n); return { id: 'p-' + set + '-' + psNum(c, set), n: psNum(c, set), label: psName(c), weapon: c.weapon }; };
+	return { pick: one(p.pick), alt: one(p.alt), why: p.why };
+}
+function presetScreen() {
+	const P = presets;
+	let h = '<div class="ps" data-ps><div class="ps-intro card card-pad"><div><span class="eyebrow">Ranked Preseason</span><h2>Which class to pick</h2><p>Custom classes have been off in Ranked Preseason since ' + esc(fmtDate(P.since)) + '. You pick one of the game\u2019s fixed classes and cannot edit it.</p></div>' +
+		'<div class="seg" role="tablist" aria-label="Mode">' + PS_SETS.map(([k, label], i) => '<button type="button" role="tab" data-ps-mode="' + k + '" class="' + (i ? '' : 'is-on') + '" aria-selected="' + (i ? 'false' : 'true') + '">' + esc(label) + '</button>').join('') + '</div></div>';
+	PS_SETS.forEach(([set, label], i) => {
+		h += '<div data-ps-set="' + set + '"' + (i ? ' hidden' : '') + '><h3 class="ps-h">By role <span>our suggestion</span></h3><div class="ps-roles">' + roleData.roles.map((r) => {
+			const p = presetPick(r.key, set);
+			return p ? '<article class="card ps-role" style="--role:' + esc(r.color) + '"><div class="ps-role-top"><span class="role-badge">' + esc(r.short) + '</span><b>' + esc(r.name) + '</b></div><a class="ps-pick" href="#' + p.pick.id + '"><span class="ps-n">' + p.pick.n + '</span><b>' + esc(p.pick.label) + '</b></a><p>' + esc(p.why) + '</p><a class="ps-alt" href="#' + p.alt.id + '">Or class ' + p.alt.n + ': ' + esc(p.alt.label) + '</a></article>' : '';
+		}).join('') + '</div><h3 class="ps-h">Every ' + esc(label) + ' class <span>in the game\u2019s order</span></h3><div class="ps-list">' +
+			P.classes.filter((c) => psNum(c, set)).map((c) => '<article class="card ps-class" id="p-' + set + '-' + psNum(c, set) + '"><div class="ps-class-top"><span class="ps-n">' + psNum(c, set) + '</span><div><b>' + esc(c.weapon) + '</b><span class="muted">' + esc(c.variant || c.class) + '</span></div></div>' + gunPic(c.weapon) +
+				'<dl><dt>Tactical</dt><dd>' + esc(c.tactical) + '</dd><dt>Lethal</dt><dd>' + esc(c.lethal) + '</dd><dt>Perk 2</dt><dd>' + esc(c.perk2) + '</dd><dt>Attachments</dt><dd>' + (c.attachments || 'None') + '</dd></dl></article>').join('') + '</div></div>';
+	});
+	h += '<div class="card card-pad ps-same"><span class="eyebrow">The same in every class</span><p class="ps-kit">' + Object.keys(P.kit).map((k) => '<span><i>' + esc(k) + '</i> ' + esc(P.kit[k]) + '</span>').join('') + '</p>' +
+		'<p class="muted">The two HAN 86 stocks are the only gun choice inside a weapon, so try both and keep the one you aim better with. Friendly fire is on. The attachments are locked, and our sources do not name them.</p>' +
+		'<div class="cls-srcs"><span class="lo-date">Classes checked in game ' + esc(fmtDate(P.checked)) + ' by COD Central</span>' + srcLinks(P.sources) + '</div></div>';
+	return h + '</div>';
+}
 function rankedLoadouts() {
 	const lastChange = (rules.cmg.changes[0] || {}).date;
 	let h = '<div class="lo-app cls-app" data-lo-app data-checked="' + esc(classData.updated) + '" data-max-age="' + MAX_AGE.classes + '">';
 	h += '<div class="lo-toolbar"><div class="seg" role="tablist" data-seg>' +
-		'<button type="button" role="tab" data-tab="loadouts" class="is-on" aria-selected="true">Loadouts <span>' + liveBuilds.length + '</span></button>' +
+		(presets.active ? '<button type="button" role="tab" data-tab="presets" class="is-on" aria-selected="true">Preseason classes</button>' : '') +
+		'<button type="button" role="tab" data-tab="loadouts"' + (presets.active ? ' aria-selected="false"' : ' class="is-on" aria-selected="true"') + '>' + (presets.active ? 'CMG &amp; custom' : 'Loadouts') + ' <span>' + liveBuilds.length + '</span></button>' +
 		'<button type="button" role="tab" data-tab="rules" aria-selected="false">Rules &amp; bans</button></div>' +
 		'<span class="ld-checked">Checked <b data-ago="' + esc(classData.updated) + '">' + esc(fmtDate(classData.updated)) + '</b></span></div>';
-	h += '<section data-panel="loadouts">' + loadoutScreen() +
+	if (presets.active) h += '<section data-panel="presets">' + presetScreen() + '</section>';
+	h += '<section data-panel="loadouts"' + (presets.active ? ' hidden' : '') + '>' + (presets.active ? '<p class="lo-note">For CMG Arena and custom matches, where you can build your own class. These cannot be used in Ranked Preseason.</p>' : '') + loadoutScreen() +
 		'<div class="cls-status card"><div><span class="eyebrow">What changed</span><p>' + esc(classData.summary) + '</p><p class="muted">Every class is checked against both rule sets when the site is built, and a build nobody has been seen using for ' + MAX_AGE.classes + ' days drops off the page.</p></div>' +
 		'<div class="cls-status-rules"><span class="chip chip-sage">' + esc(rules.cdl.title) + '</span><span class="chip chip-sage">' + esc(rules.cmg.title) + (lastChange ? ' · changed ' + esc(fmtDate(lastChange)) : '') + '</span><span class="chip">Rules read ' + esc(fmtDate(rules.checked)) + '</span></div></div></section>';
 	h += '<section data-panel="rules" hidden><p class="lo-note">The two rule sets every class is checked against. Rules were last read on ' + esc(fmtDate(rules.checked)) + '.</p>' + rulesPanel() + '</section>';
@@ -542,6 +576,9 @@ function credits() {
 		['Checkmate Gaming', 'https://www.checkmategaming.com/cmg-arena/ladders/01a169a6-4c72-7a28-85a7-4e633f8baefc/rules', 'CMG MW4 Arena rules: the banned and allowed lists every class is also checked against.'],
 		['BoomKid, Apathy and Harrz (YouTube)', 'https://www.youtube.com/watch?v=LP-1qApCG3s', 'Breakdowns of the classes Call of Duty League pros are running, used for the competitive builds, perks and equipment. Each build links to the video it came from.'],
 		['Call of Duty (Activision): Weapons Detail', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-launch-multiplayer-operators-weapons-equipment-create-a-class', 'The weapon pictures on the Ranked Loadouts page. They are Activision\u2019s official graphics, shown by link from callofduty.com rather than copied.'],
+		['COD Central', 'https://codcentral.net/mw4-ranked/', 'The fixed Ranked Preseason classes, the round clocks, and the Hijack Data Spike spots and Comm Stations, which they walked in the CDL modes.'],
+		['CoD Ranked Board (GitHub)', 'https://github.com/eturnerhub/cod-ranked-board', 'Player callouts on Coal and Silkworm, gathered there from tacmaps.gg, a community callout map and CDL broadcasts.'],
+		['Call of Duty (Activision): tac maps', 'https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus', 'The bomb-site photos, shown by link from callofduty.com rather than copied.'],
 		['RankKD', 'https://www.rankkd.com/guides-tools/call-of-duty-modern-warfare-4/', 'Callout names, the short names for each Hardpoint hill and the map notes in the planner, plus the Hardpoint and Hijack job breakdowns in the role guide.'],
 	];
 	return '<div class="credits prose"><p>MW4 Hub combines and reworks public information into its own tools. Map marker positions were plotted onto the minimaps from the sources below; tiers and builds were cross-checked across sites. Please support these creators.</p><div class="grid">' +
@@ -570,7 +607,7 @@ function teamData() {
 		modes: MODE_NAMES,
 		roles: roleData.roles.map((r) => {
 			const g = (guide.roles || {})[r.key] || {}, cfg = classData.roles[r.key];
-			return { key: r.key, name: r.name, short: r.short, color: r.color, tag: r.tag, summary: r.summary, jobs: { hp: g.hp || r.hp || [], snd: g.snd || r.snd || [], hj: g.hj || [] },
+			return { presets: presets.active ? { hp: presetPick(r.key, 'respawn'), hj: presetPick(r.key, 'respawn'), snd: presetPick(r.key, 'snd') } : null, key: r.key, name: r.name, short: r.short, color: r.color, tag: r.tag, summary: r.summary, jobs: { hp: g.hp || r.hp || [], snd: g.snd || r.snd || [], hj: g.hj || [] },
 				cls: cfg ? { guns: cfg.guns, note: cfg.note, builds: rolePicks(r.key).map((b) => ({ id: 'r-' + r.key + '-' + b.id, weapon: b.weapon, label: b.label })), kit: KIT_SLOTS.filter(([k]) => kitFor(r.key)[k]).map(([k, label]) => [label, kitFor(r.key)[k].name]) } : null };
 		}),
 		rules: (guide.modes || []).reduce((o, m) => { o[m.key] = { rules: m.rules, jobs: (m.jobs || []).map((j) => ({ job: j.job, who: j.who || [], what: j.what })) }; return o; }, {}),
@@ -590,6 +627,9 @@ function matchPage() {
 }
 // Default callouts for a map: the official tac-map area names, plus the short name players use for
 // each Hardpoint hill (placed just above the hill marker). A team can replace these in the planner.
+function logPage() {
+	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
+}
 function defaultCallouts(m) {
 	const ex = extras[m.slug] || {}, calls = ex.hillCalls || {}, off = m.official || {}, out = [];
 	const hills = has(m, 'hp') ? ((m.hp && m.hp.hills) || []).filter((h) => calls[h.n]) : [];
@@ -608,7 +648,7 @@ function planner(m, r) {
 		map: {
 			id: m.id || 0, slug: m.slug, name: m.name, url: r + 'maps/' + m.slug + '/', location: m.location || '', size: m.size || '', description: m.description || '',
 			image: m.image ? { url: r + m.image.file, w: m.image.w, h: m.image.h } : null,
-			hp: m.hp || { hills: [] }, snd: m.snd || null, intel: { hp: (m.intel && m.intel.hp) || [], snd: (m.intel && m.intel.snd) || [] }, sources: m.sources || [], ranked: !!m.ranked, modes: m.modes, hj: m.hj ? { spawns: m.hj.spawns, spike: m.hj.spike, commStations: m.hj.commStations || [] } : null,
+			hp: m.hp || { hills: [] }, snd: m.snd || null, intel: { hp: (m.intel && m.intel.hp) || [], snd: (m.intel && m.intel.snd) || [] }, sources: m.sources || [], ranked: !!m.ranked, modes: m.modes, hj: m.hj ? { spawns: m.hj.spawns, spike: m.hj.spike, spots: m.hj.spots || [], commStations: m.hj.commStations || [] } : null,
 			callouts: defaultCallouts(m), calloutNames: ex.names || [], tips: ex.tips || [], tipSource: ex.source || null,
 			spawns: off.spawns || [], dom: off.dom || [],
 		},
@@ -637,7 +677,7 @@ function bombSites(r) {
 		if (m.snd.bomb) h += pin('bs-bomb', m.snd.bomb, '', 'Bomb spawn (attackers)' + (m.snd.bomb.approx ? ', approximate' : ''));
 		h += '</div><div class="card-pad"><h3>' + esc(m.name) + '</h3><div class="lo-meta"><span class="chip chip-red">A site</span><span class="chip" style="color:#4fc3f7;border-color:rgba(79,195,247,.3)">B site</span>' + (m.snd.bomb ? '<span class="chip">Bomb spawn' + (m.snd.bomb.approx ? ' (approx.)' : '') + '</span>' : '') + '</div>';
 		h += photos.length
-			? '<div class="bs-photos">' + photos.map((p) => '<a href="' + r + esc(p.file) + '" target="_blank" rel="noopener"><img src="' + r + esc(p.file) + '" alt="' + esc(m.name + ' ' + (p.label || 'bomb site')) + '" loading="lazy" decoding="async">' + (p.label ? '<span>' + esc(p.label) + '</span>' : '') + '</a>').join('') + '</div>'
+			? '<div class="bs-photos">' + photos.map((p) => '<a href="' + esc(p.url || r + p.file) + '" target="_blank" rel="noopener"><img src="' + esc(p.url || r + p.file) + '"' + (p.url ? ' referrerpolicy="no-referrer"' : '') + ' alt="' + esc(m.name + ' ' + (p.label || 'bomb site')) + '" loading="lazy" decoding="async">' + (p.label ? '<span>' + esc(p.label) + '</span>' : '') + '</a>').join('') + '</div>' + (photos.some((p) => p.url) ? '<p class="bs-credit muted">Photos: Activision tac map</p>' : '')
 			: '<p class="bs-empty muted">No site photos uploaded yet.</p>';
 		h += '<div class="bs-actions"><a class="btn btn-sm btn-primary" href="' + r + 'maps/' + m.slug + '/?mode=snd">Plan this map</a>' + (src && src.url ? '<a class="lo-src" href="' + esc(src.url) + '" target="_blank" rel="noopener nofollow">Source: ' + esc(src.label || 'link') + '</a>' : '') + '</div></div></article>';
 	}
@@ -653,11 +693,11 @@ function home() {
 	return '<section class="hero">\n\t<div class="hero-art" aria-hidden="true"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="sweep"></div><div class="cross"></div><span class="blip" style="left:62%;top:34%"></span><span class="blip b2" style="left:30%;top:58%"></span><span class="blip b3" style="left:70%;top:68%"></span></div>\n' +
 		'\t<div class="container">\n\t\t<span class="eyebrow reveal">Modern Warfare 4 \u00b7 Ranked 4v4</span>\n\t\t<h1 class="reveal d1">Game-plan Ranked <em>like the pros.</em></h1>\n' +
 		'\t\t<p class="lead reveal d2">Interactive maps with every hardpoint and bomb site, a planner for routes and setups, pro-sourced loadouts and the current Warzone meta, all in one place.</p>\n' +
-		'\t\t<div class="hero-actions reveal d3"><a class="btn btn-primary" href="' + r + 'maps/">' + ico('map') + ' Open the map planner</a><a class="btn" href="' + r + 'match/">Match Night</a><a class="btn" href="' + r + 'ranked-loadouts/">Pro loadouts</a></div>\n' +
+		'\t\t<div class="hero-actions reveal d3"><a class="btn btn-primary" href="' + r + 'maps/">' + ico('map') + ' Open the map planner</a><a class="btn" href="' + r + 'match/">Match Night</a><a class="btn" href="' + r + 'ranked-loadouts/">' + (presets.active ? 'Preseason classes' : 'Pro loadouts') + '</a></div>\n' +
 		'\t\t<div class="stats reveal">' + stats.map((s) => '<div class="stat"><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>').join('') + '</div>\n\t</div>\n</section>\n\n' +
 		'<section class="section"><div class="container"><div class="grid grid-3">' +
 		feature('maps', 'map', '', 'Interactive maps', 'Zoom into every Ranked Play map. See hardpoint rotations, S&D bomb sites and bomb spawns, then draw routes, strong points and enemy paths for your team of four.', 'Plan a map') +
-		feature('ranked-loadouts', 'gun', ' d1', 'Ranked loadouts', 'Current competitive classes by gun and by role, with perks and equipment, checked against the Ranked and CMG rules every day.', 'See builds') +
+		(presets.active ? feature('ranked-loadouts', 'gun', ' d1', 'Preseason classes', 'Ranked Preseason only allows fixed classes. See which one each role should pick in every mode, plus custom classes for CMG.', 'Pick a class') : feature('ranked-loadouts', 'gun', ' d1', 'Ranked loadouts', 'Current competitive classes by gun and by role, with perks and equipment, checked against the Ranked and CMG rules every day.', 'See builds')) +
 		feature('warzone', 'drop', ' d2', 'Warzone', 'A ranked Warzone meta built from multiple trackers, with full builds and the newest 2026 maps.', 'Warzone meta') +
 		'</div></div></section>\n\n' +
 		'<section class="section section-tight"><div class="container"><div data-continue hidden></div>' + whatChanged() + '<p class="install muted" data-install hidden></p></div></section>\n\n' +
@@ -717,6 +757,7 @@ write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only re
 	"\t}).catch(function () { return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) { return hit || Response.error(); }); }));\n" +
 	"});\n");
 write('match/index.html', standardPage('match', matchPage(), { scripts: ['squad.js'] }));
+write('log/index.html', standardPage('log', logPage(), { scripts: ['log.js'] }));
 write('squad/index.html', standardPage('squad', squadPage(), { scripts: ['squad.js'] }));
 for (const m of maps) {
 	write('maps/' + m.slug + '/index.html', layout({
@@ -729,7 +770,7 @@ write('404.html', layout({
 	content: '<div class="container notfound">\n\t<b>404</b>\n\t<h1 style="font-size:2rem;margin-top:.4em">Off the map.</h1>\n\t<p class="muted">That page was not found. Head back to base.</p>\n\t<p><a class="btn btn-primary" href="' + (site.base || '/') + '">Back home</a></p>\n</div>',
 }));
 
-console.log('Built ' + (9 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
+console.log('Built ' + (10 + maps.length) + ' pages, ' + nAssets + ' assets, ' + nImages + ' images -> ' + path.relative(ROOT, OUT) + '/');
 console.log('  maps: ' + maps.length + ', classes: ' + liveBuilds.length + ', warzone weapons: ' + liveWarzone.length + ', warzone maps: ' + wzmaps.length + ', built for ' + TODAY);
 const missing = [];
 for (const f of used) if (!fs.existsSync(path.join(SRC, f))) missing.push(f);

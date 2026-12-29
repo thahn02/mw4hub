@@ -158,7 +158,17 @@
         "x": 0.657,
         "y": 0.19,
         "approx": false
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/coal/MW4_Coal_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/coal/MW4_Coal_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],
@@ -353,8 +363,8 @@
         "url": "https://www.gamesatlas.com/cod-modern-warfare-4/maps/lithium"
       },
       "hj": {
-        "label": "Call of Duty tac map",
-        "url": "https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lithium"
+        "label": "COD Central: Hijack spots walked in the CDL modes",
+        "url": "https://codcentral.net/mw4-ranked/"
       },
       "tac": {
         "label": "Call of Duty tac map",
@@ -364,34 +374,51 @@
     "hj": {
       "spawns": [
         {
-          "x": 0.1147,
-          "y": 0.4877
+          "x": 0.1122,
+          "y": 0.4998
         },
         {
-          "x": 0.9127,
-          "y": 0.5528
+          "x": 0.9301,
+          "y": 0.5601
         }
       ],
       "spike": {
-        "x": 0.5137,
-        "y": 0.5202,
-        "approx": true
+        "x": 0.4999,
+        "y": 0.3808
       },
-      "commStations": [
+      "spots": [
         {
-          "x": 0.1816,
-          "y": 0.4794,
-          "r": 0.1025,
-          "estimated": true
+          "n": 1,
+          "name": "Refinery",
+          "x": 0.4999,
+          "y": 0.3808
         },
         {
-          "x": 0.8138,
-          "y": 0.5766,
-          "r": 0.1367,
-          "estimated": true
+          "n": 2,
+          "name": "Excavator",
+          "x": 0.4768,
+          "y": 0.6677
+        },
+        {
+          "n": 3,
+          "name": "Runoff Area",
+          "x": 0.5309,
+          "y": 0.3105
         }
       ],
-      "note": "Team spawns are from the official Call of Duty tac map, registered to this minimap via the hardpoint positions (about 1% error). The Data Spike area is the midpoint between spawns: officially it starts around the central area. Comm Station positions were not published anywhere as of 2026-11-17, so commStations are ESTIMATED zones: each covers a team spawn and the Domination flag nearest to it (official tac map). Replace with exact x,y (drop r and estimated) when a source appears."
+      "commStations": [
+        {
+          "x": 0.2244,
+          "y": 0.4874,
+          "r": 0.0228
+        },
+        {
+          "x": 0.8435,
+          "y": 0.5759,
+          "r": 0.0228
+        }
+      ],
+      "note": "Data Spike spots, Comm Stations and the ring where an upload is stopped (r) come from COD Central, which walked them in the CDL modes (read 2026-12-29). Registered to this minimap through the shared hardpoint markers, about 1% error."
     },
     "official": {
       "pois": [
@@ -527,7 +554,17 @@
         "x": 0.228,
         "y": 0.298,
         "approx": false
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/lotus/MW4_Lotus_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/lotus/MW4_Lotus_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],
@@ -551,8 +588,8 @@
         "url": "https://www.gamesatlas.com/cod-modern-warfare-4/maps/lotus"
       },
       "hj": {
-        "label": "Call of Duty tac map",
-        "url": "https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/lotus"
+        "label": "COD Central: Hijack spots walked in the CDL modes",
+        "url": "https://codcentral.net/mw4-ranked/"
       },
       "tac": {
         "label": "Call of Duty tac map",
@@ -566,30 +603,35 @@
           "y": 0.6068
         },
         {
-          "x": 0.2217,
-          "y": 0.3186
+          "x": 0.2001,
+          "y": 0.2649
         }
       ],
       "spike": {
-        "x": 0.5299,
-        "y": 0.4627,
-        "approx": true
+        "x": 0.4868,
+        "y": 0.6003
       },
-      "commStations": [
+      "spots": [
         {
-          "x": 0.7899,
-          "y": 0.6555,
-          "r": 0.1036,
-          "estimated": true
-        },
-        {
-          "x": 0.243,
-          "y": 0.407,
-          "r": 0.1259,
-          "estimated": true
+          "n": 1,
+          "name": "Main Road",
+          "x": 0.4868,
+          "y": 0.6003
         }
       ],
-      "note": "Team spawns are from the official Call of Duty tac map, registered to this minimap via the hardpoint positions (about 1% error). The Data Spike area is the midpoint between spawns: officially it starts around the central area. Comm Station positions were not published anywhere as of 2026-11-17, so commStations are ESTIMATED zones: each covers a team spawn and the Domination flag nearest to it (official tac map). Replace with exact x,y (drop r and estimated) when a source appears."
+      "commStations": [
+        {
+          "x": 0.774,
+          "y": 0.5886,
+          "r": 0.0191
+        },
+        {
+          "x": 0.3452,
+          "y": 0.3366,
+          "r": 0.0191
+        }
+      ],
+      "note": "Data Spike spots, Comm Stations and the ring where an upload is stopped (r) come from COD Central, which walked them in the CDL modes (read 2026-12-29). Registered to this minimap through the shared hardpoint markers, about 1% error. Only the north-west team spawn was on their map; the east one is from the official tac map."
     },
     "official": {
       "pois": [
@@ -821,7 +863,17 @@
         "x": 0.843,
         "y": 0.523,
         "approx": false
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/munition/MW4_Munition_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/munition/MW4_Munition_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],
@@ -845,8 +897,8 @@
         "url": "https://www.gamesatlas.com/cod-modern-warfare-4/maps/munition"
       },
       "hj": {
-        "label": "Call of Duty tac map",
-        "url": "https://www.callofduty.com/guides/modernwarfare4/multiplayer-maps/launch/munition"
+        "label": "COD Central: Hijack spots walked in the CDL modes",
+        "url": "https://codcentral.net/mw4-ranked/"
       },
       "tac": {
         "label": "Call of Duty tac map",
@@ -856,34 +908,51 @@
     "hj": {
       "spawns": [
         {
-          "x": 0.2225,
-          "y": 0.6243
+          "x": 0.1684,
+          "y": 0.5354
         },
         {
-          "x": 0.8411,
-          "y": 0.6909
+          "x": 0.8624,
+          "y": 0.5638
         }
       ],
       "spike": {
-        "x": 0.5318,
-        "y": 0.6576,
-        "approx": true
+        "x": 0.5283,
+        "y": 0.5328
       },
-      "commStations": [
+      "spots": [
         {
-          "x": 0.2656,
-          "y": 0.6291,
-          "r": 0.0784,
-          "estimated": true
+          "n": 1,
+          "name": "Main Road",
+          "x": 0.5283,
+          "y": 0.5328
         },
         {
-          "x": 0.788,
-          "y": 0.6635,
-          "r": 0.0947,
-          "estimated": true
+          "n": 2,
+          "name": "Missile Cache",
+          "x": 0.4809,
+          "y": 0.5917
+        },
+        {
+          "n": 3,
+          "name": "Side Road",
+          "x": 0.4917,
+          "y": 0.3779
         }
       ],
-      "note": "Team spawns are from the official Call of Duty tac map, registered to this minimap via the hardpoint positions (about 1% error). The Data Spike area is the midpoint between spawns: officially it starts around the central area. Comm Station positions were not published anywhere as of 2026-11-17, so commStations are ESTIMATED zones: each covers a team spawn and the Domination flag nearest to it (official tac map). Replace with exact x,y (drop r and estimated) when a source appears."
+      "commStations": [
+        {
+          "x": 0.3511,
+          "y": 0.5932,
+          "r": 0.0165
+        },
+        {
+          "x": 0.6349,
+          "y": 0.4636,
+          "r": 0.0165
+        }
+      ],
+      "note": "Data Spike spots, Comm Stations and the ring where an upload is stopped (r) come from COD Central, which walked them in the CDL modes (read 2026-12-29). Registered to this minimap through the shared hardpoint markers, about 1% error."
     },
     "official": {
       "pois": [
@@ -1113,7 +1182,17 @@
         "x": 0.544,
         "y": 0.15,
         "approx": true
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/reactor-u92/MW4_Reactor_U92_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/reactor-u92/MW4_Reactor_U92_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],
@@ -1284,7 +1363,17 @@
         "x": 0.096,
         "y": 0.464,
         "approx": false
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/rooftops/MW4_Rooftops_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/rooftops/MW4_Rooftops_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],
@@ -1608,7 +1697,17 @@
         "x": 0.555,
         "y": 0.863,
         "approx": false
-      }
+      },
+      "photos": [
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/silkworm/MW4_Silkworm_SND_A.webp",
+          "label": "A site"
+        },
+        {
+          "url": "https://www.callofduty.com/content/dam/atvi/callofduty/cod-touchui/guides/games/mw4/tac-map/silkworm/MW4_Silkworm_SND_B.webp",
+          "label": "B site"
+        }
+      ]
     },
     "intel": {
       "hp": [],

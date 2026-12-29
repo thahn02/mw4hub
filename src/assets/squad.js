@@ -72,8 +72,13 @@
 	}
 	function mapUrl(slug, mode, brief) { return '../maps/' + slug + '/?mode=' + mode + (brief ? '&view=brief' : ''); }
 	function classHtml(r) {
-		if (!r.cls) return '';
-		return '<div class="sq-class"><span class="sq-k">Class</span><div class="sq-guns">' +
+		var ps = r.presets, out = '';
+		if (ps) out = '<div class="sq-class"><span class="sq-k">Preseason class</span><div class="sq-guns">' + [['hp', 'Hardpoint and Hijack'], ['snd', 'S&D']].map(function (m) {
+			var p = ps[m[0]];
+			return p ? '<a class="chip chip-brass" href="../ranked-loadouts/#' + esc(p.pick.id) + '">' + esc(m[1]) + ': class ' + p.pick.n + ', ' + esc(p.pick.label) + '</a>' : '';
+		}).join('') + '</div></div>';
+		if (!r.cls || (ps && !r.cls.builds.length)) return out;
+		return out + '<div class="sq-class"><span class="sq-k">' + (ps ? 'CMG and custom class' : 'Class') + '</span><div class="sq-guns">' +
 			(r.cls.builds.length ? r.cls.builds.map(function (b) { return '<a class="chip chip-brass" href="../ranked-loadouts/#' + esc(b.id) + '">' + esc(b.weapon) + ' · ' + esc(b.label) + '</a>'; }).join('') : '<span class="muted">' + esc(r.cls.guns.join(' or ')) + '</span>') +
 			'</div><p class="sq-kit">' + r.cls.kit.map(function (k) { return '<span><i>' + esc(k[0]) + '</i> ' + esc(k[1]) + '</span>'; }).join('') + '</p></div>';
 	}
@@ -165,18 +170,18 @@
 			var notes = '<section class="card mt-notes"><header class="mt-h"><div><span class="eyebrow">Before you queue</span><h3>Team rules</h3></div></header>' +
 				(coach.length ? '<ul>' + coach.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Hijack is new. See the <a href="../roles/">role guide</a> for the early read.</p>') +
 				(m.tips.length ? '<span class="sq-k">On ' + esc(m.name) + '</span><ul>' + m.tips.slice(0, 3).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') + '</section>';
-			h += '<div class="mt-grid"><div class="mt-col"><section class="card mt-plan"><header class="mt-h"><div><span class="eyebrow">The plan</span><h3>' + esc(m.name) + ' · ' + esc(D.modes[mode]) + '</h3></div><div class="mt-acts"><a class="btn btn-sm btn-primary" href="' + esc(mapUrl(m.slug, mode, true)) + '">Full-screen briefing</a><a class="btn btn-sm" href="' + esc(mapUrl(m.slug, mode, false)) + '">Edit in planner</a></div></header>' +
+			h += '<div class="mt-grid"><div class="mt-col"><section class="card mt-plan"><header class="mt-h"><div><span class="eyebrow">The plan</span><h3>' + esc(m.name) + ' · ' + esc(D.modes[mode]) + '</h3></div><div class="mt-acts"><a class="btn btn-sm btn-primary" href="' + esc(mapUrl(m.slug, mode, true)) + '">Full-screen briefing</a><a class="btn btn-sm" href="' + esc(mapUrl(m.slug, mode, false)) + '">Edit in planner</a><a class="btn btn-sm" href="../log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a></div></header>' +
 				'<p class="muted mt-planinfo">' + (nPlan ? 'Your saved plan: ' + nPlan + (nPlan === 1 ? ' item' : ' items') + ' on this device.' : 'No plan saved on this device for this map and mode yet. The briefing shows the standard intel until you draw one.') + '</p>' +
 				'<div class="mt-frame"><iframe title="' + esc(m.name + ' ' + D.modes[mode] + ' briefing') + '" loading="lazy" src="' + esc(mapUrl(m.slug, mode, true)) + '"></iframe></div></section>' + notes + '</div>';
 			h += '<div class="mt-col"><section class="card mt-who"><header class="mt-h"><div><span class="eyebrow">Who does what</span><h3>' + esc(squad.name || 'Your squad') + '</h3></div><a class="btn btn-sm" href="../squad/">' + (has ? 'Edit squad' : 'Set up squad') + '</a></header>' +
 				(rules.rules ? '<p class="muted mt-rules">' + esc(rules.rules) + '</p>' : '') +
 				'<div class="mt-roles">' + D.roles.map(function (r) {
 					var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; });
-					var b = r.cls && r.cls.builds[0];
+					var b = r.cls && r.cls.builds[0], pre = r.presets && r.presets[mode];
 					return '<div class="mt-role" style="--role:' + esc(r.color) + '">' + badge(r) + '<div class="mt-role-main"><div class="mt-role-top"><b>' + (ps.length ? esc(ps.map(function (p) { return p.n; }).join(' & ')) : esc(r.name)) + '</b><span class="muted">' + (ps.length ? esc(r.name) : (has ? 'Nobody assigned' : esc(r.tag))) + '</span>' +
 						jobs.map(function (j) { return '<span class="chip cls-role"><i></i>' + esc(j.job) + '</span>'; }).join('') + '</div>' +
 						'<p>' + esc((jobs[0] && jobs[0].what) || (r.jobs[mode] || [])[0] || r.summary) + '</p>' +
-						(b ? '<a class="mt-class" href="../ranked-loadouts/#' + esc(b.id) + '">' + esc(b.weapon) + ' · ' + esc(r.cls.kit.filter(function (k) { return /^Perk 2|^Lethal/.test(k[0]); }).map(function (k) { return k[1]; }).join(' · ')) + '</a>' : '') + '</div></div>';
+						(pre ? '<a class="mt-class" href="../ranked-loadouts/#' + esc(pre.pick.id) + '">Class ' + pre.pick.n + ': ' + esc(pre.pick.label) + '</a>' : b ? '<a class="mt-class" href="../ranked-loadouts/#' + esc(b.id) + '">' + esc(b.weapon) + ' · ' + esc(r.cls.kit.filter(function (k) { return /^Perk 2|^Lethal/.test(k[0]); }).map(function (k) { return k[1]; }).join(' · ')) + '</a>' : '') + '</div></div>';
 				}).join('') + '</div></section>';
 			h += '<section class="card mt-calls"><header class="mt-h"><div><span class="eyebrow">Callouts</span><h3>' + (mode === 'hp' && m.hills.length ? 'Hills in order' : 'Names to use') + '</h3></div></header>' +
 				(mode === 'hp' && m.hills.length ? '<ol class="mt-hills">' + m.hills.map(function (x) { return '<li><b>P' + esc(x.n) + '</b><span>' + esc(x.call || x.name) + '</span>' + (x.call ? '<em>' + esc(x.name) + '</em>' : '') + '</li>'; }).join('') + '</ol>' : '') +

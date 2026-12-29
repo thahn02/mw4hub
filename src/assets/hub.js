@@ -79,7 +79,8 @@
 		bar.className = 'lo-stale';
 		bar.innerHTML = '<p><b>These loadouts are out of date.</b> They were last checked ' + d + ' days ago, so they are hidden until the next refresh.</p><button type="button" class="btn btn-sm">Show them anyway</button>';
 		app.classList.add('is-stale');
-		app.insertBefore(bar, app.firstChild);
+		var custom = app.querySelector('[data-panel="presets"]') && app.querySelector('[data-panel="loadouts"]'); // fixed classes have their own date
+		(custom || app).insertBefore(bar, (custom || app).firstChild);
 		bar.querySelector('button').addEventListener('click', function () { app.classList.remove('is-stale'); bar.querySelector('button').remove(); });
 	});
 
@@ -254,8 +255,35 @@
 			next.focus();
 			open(next.getAttribute('data-ld-open'), true);
 		});
-		open(location.hash.slice(1), false);
-		window.addEventListener('hashchange', function () { open(location.hash.slice(1), false); });
+		// A link to one loadout also brings its tab forward.
+		function fromHash() {
+			if (!open(location.hash.slice(1), false)) return;
+			var p = ld.closest('[data-panel]'), app = ld.closest('[data-lo-app]');
+			if (p && p.hidden && app) app.querySelector('[data-tab="' + p.getAttribute('data-panel') + '"]').click();
+		}
+		fromHash();
+		window.addEventListener('hashchange', fromHash);
+	});
+
+	// Ranked Preseason classes: mode switch, and #p-<set>-<number> links that open and mark one class.
+	Array.prototype.forEach.call(document.querySelectorAll('[data-ps]'), function (ps) {
+		function mode(k) {
+			Array.prototype.forEach.call(ps.querySelectorAll('[data-ps-mode]'), function (b) { var on = b.getAttribute('data-ps-mode') === k; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+			Array.prototype.forEach.call(ps.querySelectorAll('[data-ps-set]'), function (x) { x.hidden = x.getAttribute('data-ps-set') !== k; });
+		}
+		function fromHash() {
+			var m = /^#p-(respawn|snd)-\d+$/.exec(location.hash), el = m && document.getElementById(location.hash.slice(1));
+			if (!el) return;
+			mode(m[1]);
+			Array.prototype.forEach.call(ps.querySelectorAll('.ps-class.is-on'), function (x) { x.classList.remove('is-on'); });
+			el.classList.add('is-on');
+			var p = ps.closest('[data-panel]');
+			if (p && p.hidden) ps.closest('[data-lo-app]').querySelector('[data-tab="presets"]').click();
+			el.scrollIntoView({ block: 'center' });
+		}
+		ps.addEventListener('click', function (e) { var b = e.target.closest('[data-ps-mode]'); if (b) mode(b.getAttribute('data-ps-mode')); });
+		fromHash();
+		window.addEventListener('hashchange', fromHash);
 	});
 
 	document.addEventListener('click', function (e) {

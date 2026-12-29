@@ -1,0 +1,30 @@
+{
+ "_about": "The fixed classes in the Ranked Preseason playlist (custom classes have been off there since 2026-12-07). `n` is the class number in Search & Destroy, `respawn` its number in Hardpoint and Hijack (null = not offered there). Attachment names are left out because no source gives them; never guess them. `roles` is this site's own suggestion of which class each role should pick. Set `checked` when the source's own check date moves, `read` whenever the source is re-read. Set `active` to false once Ranked Play opens with its own create-a-class; the page then opens on the class screen again.",
+ "active": true,
+ "since": "2026-12-07",
+ "checked": "2026-12-25",
+ "read": "2026-12-29",
+ "sources": [
+  { "label": "COD Central: MW4 Ranked classes", "url": "https://codcentral.net/mw4-ranked/" },
+  { "label": "UpBlazed: Ranked Preseason rules", "url": "https://upblazed.com/guides/mw4-ranked-preseason-cdl-moshpit" }
+ ],
+ "kit": { "Secondary": "Sang 9mm", "Melee": "Carbon Edge", "Field upgrade": "Trophy System", "Perk 1": "Kill Chain", "Perk 3": "Battle Hardened" },
+ "classes": [
+  { "n": 1, "respawn": 1, "weapon": "HAN 86", "class": "Assault Rifle", "variant": "Tactical Stock", "tactical": "Concussion", "lethal": "Frag", "perk2": "Ninja", "attachments": 5 },
+  { "n": 2, "respawn": 2, "weapon": "HAN 86", "class": "Assault Rifle", "variant": "Tactical Stock", "tactical": "Concussion", "lethal": "Semtex", "perk2": "Ninja", "attachments": 5 },
+  { "n": 3, "respawn": 3, "weapon": "HAN 86", "class": "Assault Rifle", "variant": "Light Stock", "tactical": "Concussion", "lethal": "Frag", "perk2": "Ninja", "attachments": 5 },
+  { "n": 4, "respawn": 4, "weapon": "HAN 86", "class": "Assault Rifle", "variant": "Light Stock", "tactical": "Concussion", "lethal": "Semtex", "perk2": "Ninja", "attachments": 5 },
+  { "n": 5, "respawn": null, "weapon": "HAN 86", "class": "Assault Rifle", "variant": "Tactical Stock", "tactical": "Smoke", "lethal": "Frag", "perk2": "Ninja", "attachments": 5 },
+  { "n": 6, "respawn": 5, "weapon": "VEL 46", "class": "SMG", "variant": "", "tactical": "Concussion", "lethal": "Frag", "perk2": "Ninja", "attachments": 5 },
+  { "n": 7, "respawn": 6, "weapon": "VEL 46", "class": "SMG", "variant": "", "tactical": "Concussion", "lethal": "Semtex", "perk2": "Ninja", "attachments": 5 },
+  { "n": 8, "respawn": null, "weapon": "VEL 46", "class": "SMG", "variant": "", "tactical": "Smoke", "lethal": "Semtex", "perk2": "Ninja", "attachments": 5 },
+  { "n": 9, "respawn": null, "weapon": "KG-7 Vulcan", "class": "Sniper Rifle", "variant": "", "tactical": "Smoke", "lethal": "Frag", "perk2": "Bomb Squad", "attachments": 0 },
+  { "n": 10, "respawn": null, "weapon": "KG-7 Vulcan", "class": "Sniper Rifle", "variant": "", "tactical": "Concussion", "lethal": "Semtex", "perk2": "Bomb Squad", "attachments": 0 }
+ ],
+ "roles": {
+  "ar": { "respawn": { "pick": 1, "alt": 3, "why": "Rifle for the long lane. Frags can be cooked to clear a head glitch." }, "snd": { "pick": 1, "alt": 5, "why": "Rifle for the long lane. Swap to the Smoke class when you are the one covering the cross." } },
+  "flex": { "respawn": { "pick": 4, "alt": 7, "why": "Rifle on most maps. Swap to the VEL 46 when the map or the hill is tight." }, "snd": { "pick": 9, "alt": 4, "why": "Sniper for a long opening lane, with Smoke for the plant. Go back to the rifle if the pick is not there." } },
+  "entry": { "respawn": { "pick": 7, "alt": 6, "why": "SMG for first contact. Semtex sticks, so it clears a corner without a bounce." }, "snd": { "pick": 7, "alt": 6, "why": "SMG for the opening fight, with a Concussion to throw before you swing." } },
+  "sub": { "respawn": { "pick": 7, "alt": 6, "why": "SMG for the hill or the Spike. Put the Trophy System down as soon as you are in." }, "snd": { "pick": 8, "alt": 7, "why": "SMG with Smoke to cover the plant." } }
+ }
+}

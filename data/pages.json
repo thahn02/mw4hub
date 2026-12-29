@@ -7,7 +7,7 @@
  "ranked-loadouts": {
   "title": "Ranked Loadouts",
   "eyebrow": "Modern Warfare 4 · Ranked & CMG",
-  "lead": "The classes pros are running now, by gun and by role, with perks and equipment. Every one is checked against the Ranked and CMG rules, and refreshed daily."
+  "lead": "Which fixed class to pick in Ranked Preseason, by role and mode, plus custom classes for CMG checked against the rules every day."
  },
  "warzone": {
   "title": "Warzone",
@@ -32,7 +32,7 @@
  "bomb-sites": {
   "title": "Bomb Sites",
   "eyebrow": "Search & Destroy · Ranked maps",
-  "lead": "Where A, B and the bomb spawn sit on every Ranked Search & Destroy map, with site photos as they are added."
+  "lead": "Where A, B and the bomb spawn sit on every Ranked Search & Destroy map, with a photo of each site."
  },
  "match": {
   "title": "Match Night",
@@ -43,5 +43,10 @@
   "title": "Squad",
   "eyebrow": "Your four players",
   "lead": "Put your players against the four roles. Each one gets their class, their job in every mode and the plans that involve them."
+ },
+ "log": {
+  "title": "Match Log",
+  "eyebrow": "Know what to practice",
+  "lead": "Record each match in a few taps and see which maps and modes your team should work on."
  }
 }

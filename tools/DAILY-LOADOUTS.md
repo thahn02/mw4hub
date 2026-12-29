@@ -2,7 +2,7 @@
 
 This is what the daily scheduled task does. The owner wants loadouts that are current every day and never out of date, multiplayer classes that come from what Call of Duty League pros are running, and every class legal under both the Ranked (CDL) rules and the Checkmate Gaming (CMG) rules. They do not want to do any of the work themselves.
 
-Work through the steps in order. Change only `data/loadouts.json`, `data/classes.json`, `data/rules.json` and `data/weapons.json` unless something is broken.
+Work through the steps in order. Change only `data/loadouts.json`, `data/classes.json`, `data/presets.json`, `data/rules.json`, `data/weapons.json` and `data/changelog.json` unless something is broken.
 
 ## Ground rules
 
@@ -43,7 +43,8 @@ Look for what pros are running **now**. Search first, then read:
 - Web searches (add the current month and year): `MW4 pro class setups`, `MW4 ranked class after GA`, `MW4 CDL class HAN 86`, `MW4 VEL 46 pro class`, `MW4 GA gentlemen's agreement`, `site:youtube.com MW4 pro class`, `site:tiktok.com MW4 pro class`.
 - YouTube: creators often list every build in the video description or a pinned comment (BoomKid does). Fetch one video page at a time; several at once gets rate limited. If browser tools are available, the transcript panel has the full spoken breakdown. Channels that have been reliable: BoomKid, Apathy, Harrz, OpTic Gaming, and pros' own channels.
 - TikTok: captions and upload dates are readable on hashtag pages (`https://www.tiktok.com/tag/mw4class`), but the videos themselves need a signed-in account. Use TikTok to learn that something changed, then confirm the build somewhere readable.
-- `https://thecodlocker.com/classes.html`: pro builds captured from streams, with the attachment category for each slot.
+- `https://thecodlocker.com/classes.html`: pro builds captured from streams, with a date for every pro. The best source so far. The table lists each group of pros, then their attachments; `#gun-vel-46` and so on open one gun. The date next to a pro is the `verified` date.
+- With a browser (built-in or Chrome), the CDL settings page, the CMG rules and both Warzone lists all read fully as page text after a few seconds.
 
 Then:
 
@@ -53,6 +54,15 @@ Then:
 - If a build uses a gun that has no picture yet, add it to `data/gun-images.json` only if it is in that file's source article (use the same numbered graphic naming); otherwise leave it out and the page shows the name alone. If a perk appears that is not in `effects` in `data/classes.json`, add one plain sentence on what it does, in your own words, and note the source in `effectsSources`.
 - `kit` is the rest of the class (secondary, melee, tactical, lethal, field upgrade, three perks). `roles` maps the four team roles to guns, builds (by `id`) and perk picks. Update both when the sources change, and keep every `roles.*.builds` id pointing at a build that exists.
 - Set `updated` to today and rewrite `summary`: two or three plain sentences on what pros are running and what changed since yesterday. If nothing changed, say so.
+
+## 3b. Ranked Preseason fixed classes (`data/presets.json`)
+
+Custom classes have been off in Ranked Preseason since 2026-12-07, so this is what Ranked players actually use. `classes.json` is for CMG and custom matches while `active` is true.
+
+- Re-read `https://codcentral.net/mw4-ranked/` (section "MW4 Ranked Classes and Loadouts"; each class opens by a button, so use a browser if there is one). If the list, equipment, perks or its check date changed, update `classes`, `kit` and `checked`. Set `read` to today when you re-read it.
+- Never fill in attachment names unless a source gives them. The role picks in `roles` are this site's suggestion; change one only if its class is gone.
+- When full Ranked Play opens with its own create-a-class (Season 2, expected in January 2027), confirm it in Infinity Ward's patch notes, then set `active` to false. The Loadouts page goes back to opening on the class screen. Say so in the changelog.
+- Re-check the CDL version at the same time: a new version often lands with a season.
 
 ## 4. Write what changed (`data/changelog.json`)
 

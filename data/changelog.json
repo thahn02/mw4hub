@@ -1,128 +1,473 @@
 {
-  "_about": "What changed, newest first. The daily refresh adds one entry per run (see tools/DAILY-LOADOUTS.md), even when nothing changed, so the home page can show when the site was last checked. area is one of Loadouts, Warzone, Rules, Maps, Site. Keep each line short and plain. Keep the newest 30 entries.",
-  "entries": [
-    { "date": "2026-12-03", "items": [
-      { "area": "Warzone", "text": "First tier lists since Season 1 Reloaded. Axion, CSG-35 and VEL 46 moved up from A to S tier. Cronen Osprey and ISO Nightshade dropped from S to A. Hyeon Burst, Cronen Squall and FiNN LMG dropped from A to B. wzstats.gg now has Axion and CSG-35 in its META group and moved the Osprey and Nightshade down to A; warzoneloadout.games reshuffled its whole list." },
-      { "area": "Warzone", "text": "Axion: warzoneloadout.games changed its build. It now runs the FSS Fireline Grip underbarrel and a 100 Round Drum in place of the 40 Round Mag and TA Harrow Stock." },
-      { "area": "Warzone", "text": "PPSh-41: warzoneloadout.games changed its build. It now runs the Hanbit RDR-Tiger 50 barrel and a 53 Round Mag in place of the TT Banseok-24N barrel and Mire-50 Tac Grip." },
-      { "area": "Warzone", "text": "No other build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages (list updated Dec 2), and the full warzoneloadout.games list was read, including the last five weapons that could not be opened for three days, so the Mojave .357 is re-checked and stays on the page. The JAK 12 shotgun added in Season 1 Reloaded is not on either tier list yet." },
-      { "area": "Loadouts", "text": "The pro classes stay off the page. They were last confirmed on Nov 17 and no newer video or post naming pro builds was found today. The Nov 17 video is unchanged, thecodlocker.com has nothing newer than October, and TikTok could not be read. The Call of Duty League season starts Dec 4 with the Kickoff Classic, so new pro classes should follow." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. The CDL Competitive Settings page could not be opened today; no report of a version newer than 1.0 was found, and no new pro agreements." }
-    ] },
-    { "date": "2026-12-02", "items": [
-      { "area": "Warzone", "text": "Re-checked. No weapon changed tier and no build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages; warzoneloadout.games has not changed since Nov 25." },
-      { "area": "Warzone", "text": "The second page of the warzoneloadout.games list could not be opened again today, so the Mojave .357 was not re-checked and comes off the page after Dec 3 unless it can be read. That site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as last read on Nov 30. The update date on the wzstats.gg front page could not be read either, so its builds keep their Nov 30 source date." },
-      { "area": "Warzone", "text": "Season 1 Reloaded goes live today at 9 AM Pacific, after this check. It adds the JAK 12 shotgun and the ZLR Talonhawk melee weapon. Neither tier site had changed its list yet; tomorrow's refresh picks up whatever moves." },
-      { "area": "Loadouts", "text": "The pro classes are off the page for now. They were last confirmed on Nov 17, which is more than 14 days ago, and no newer video or post naming pro builds was found today. The Nov 17 video could be read and is unchanged; TikTok and the other YouTube videos tried could not be read, and thecodlocker.com has nothing newer than October. The CDL Kickoff Classic starts Dec 4, so new pro classes should follow." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
-    ] },
-    { "date": "2026-12-01", "items": [
-      { "area": "Warzone", "text": "APOC-338: wzstats.gg changed its build. It now uses the Locus PX3 Canted optic and adds the Bruen Renegade Grip underbarrel, dropping the stock. warzoneloadout.games has its own build, so the APOC-338 now shows two builds." },
-      { "area": "Warzone", "text": "Type 73, Oris 8.6 and MAR-9 moved up from C to B tier: wzstats.gg now lists all three in its A tier. warzoneloadout.games still has the Type 73 and Oris 8.6 in D and the MAR-9 in C." },
-      { "area": "Warzone", "text": "No other weapon changed tier and no other build changed. wzstats.gg updated its list on Nov 30; warzoneloadout.games has not changed since Nov 25. The second page of the warzoneloadout.games list could not be opened today, so the Mojave .357 was not re-checked and that site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as read yesterday." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube and TikTok could not be read today, so the Nov 17 pro class video was not re-checked, and no newer pro video or post was found. thecodlocker.com has nothing newer than October. The pro classes were last confirmed on Nov 17, so today is their last day on the page unless a newer source turns up." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
-    ] },
-    { "date": "2026-11-30", "items": [
-      { "area": "Warzone", "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg updated its list on Nov 29; warzoneloadout.games has not changed since Nov 25." },
-      { "area": "Warzone", "text": "Warlord: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 25. The wzstats.gg build stays." },
-      { "area": "Warzone", "text": "The Sang 9mm is off the Warzone page for now: warzoneloadout.games still lists it but has not shown a build for it since Nov 25. It returns when a build is shown again." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube and TikTok could not be read today, so the Nov 17 pro class video was not re-checked, and no newer pro video or post was found. thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
-    ] },
-    { "date": "2026-11-28", "items": [
-      { "area": "Warzone", "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg last updated its list on Nov 27; warzoneloadout.games has not changed since Nov 25." },
-      { "area": "Warzone", "text": "Astaroth .57: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 23. The wzstats.gg build stays." },
-      { "area": "Warzone", "text": "warzoneloadout.games still does not show its builds for the Warlord and Sang 9mm. The Sang 9mm keeps its Nov 25 check date and comes off the page tomorrow unless its build is shown again." },
-      { "area": "Warzone", "text": "The wzstats.gg build pages for the Type 73 and Oris 8.6 could not be opened today. Both builds were confirmed on warzoneloadout.games, which shows the same attachments." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. The description of the Nov 17 pro class video could be read again and still lists the same HAN 86, VEL 46 and ISO Nightshade builds, but nothing newer was found. TikTok and two older YouTube videos could not be read, and thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0." }
-    ] },
-    { "date": "2026-11-27", "items": [
-      { "area": "Warzone", "text": "KG-7 Vulcan moved up to the top (META) tier on wzstats.gg, so both sites now rank it in their top tier. It was already S tier here." },
-      { "area": "Warzone", "text": "On warzoneloadout.games the Hyeon Burst dropped from A to B, and the Type 73 and Oris 8.6 dropped from C to D. On our list the Hyeon Burst stays in A tier and the other two stay in C tier." },
-      { "area": "Warzone", "text": "No weapon changed tier on our list and no build changed. All 30 weapons were re-read today. warzoneloadout.games now shows the Type 73 and Oris 8.6 with the same build as wzstats.gg." },
-      { "area": "Warzone", "text": "warzoneloadout.games did not show its builds for the Astaroth .57, Warlord and Sang 9mm today, so those are still the last ones it showed. The Sang 9mm keeps its Nov 25 check date and comes off the page after Nov 28 if its build is still not shown." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read today (the Nov 17 pro class video and the other videos tried returned errors or rate limits) and TikTok does not allow automated reading, so the pro classes are as last confirmed on Nov 17. thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-26", "items": [
-      { "area": "Warzone", "text": "Patriot XMR moves up from B to A after warzoneloadout.games raised it to its B tier. It now has two builds: wzstats.gg switched its optic to the Locus PX3 Canted, and warzoneloadout.games shows it with the Cronen R808." },
-      { "area": "Warzone", "text": "KG-7 Vulcan on wzstats.gg: the Bruen KG-7 MK. IV stock and XRK Clutch-LS laser replace the TT G76-RP Stock and KT76 Light Bolt. The two sites no longer agree, so both builds are shown." },
-      { "area": "Warzone", "text": "X-58 Nyx and PPSh-41 on wzstats.gg: both swap the Mire-50 Tac Grip for the FSS Tac90 Grip and add the XRK Clutch-LS laser, in place of the Nyx's BOK-980 rear grip and the PPSh's TT Banseok-24N barrel. warzoneloadout.games still shows the old builds, so both are listed." },
-      { "area": "Warzone", "text": "M4 on wzstats.gg: the Demo HVR2 Stock replaces the PF1 Fixed Stock. Axion on wzstats.gg: the TA Harrow Stock replaces the FSS Tac90 Grip." },
-      { "area": "Warzone", "text": "Kastov 762 moved from B to A on warzoneloadout.games. It stays in A tier here, and no other weapon changed tier." },
-      { "area": "Warzone", "text": "warzoneloadout.games did not show its builds for the Astaroth .57, Warlord, Signal 50, Sang 9mm and Mojave .357 today, so those are still the ones last read on Nov 25. The Sang 9mm and Mojave .357 keep that check date." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. The description of the Nov 17 pro class video could be read again today and still lists the same HAN 86, VEL 46 and ISO Nightshade pro builds; nothing newer was found. The M4 class, last seen on Nov 11, has dropped off the page." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-25", "items": [
-      { "area": "Warzone", "text": "Hyeon Burst on wzstats.gg: new build with the Hyeon Auto Apex, Locus PX3 Canted optic, 60 Round Drum Mag and HVY-80 Stockpad. The Hyperburst Apex, Cronen R808, rear grip and high velocity rounds are gone." },
-      { "area": "Warzone", "text": "CSG-35 on wzstats.gg: the Matuzek Fire-Pro rear grip replaces the CQC Stop underbarrel." },
-      { "area": "Warzone", "text": "Cronen Squall: wzstats.gg now runs a Locus PX3 Canted optic, FSS Fireline Grip and 60 Round Drum, so the two sites no longer agree and both builds are shown." },
-      { "area": "Warzone", "text": "No weapon changed tier. All 30 weapons were re-read on both sites today." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for an eighth day, so the pro classes are as last confirmed on Nov 17. The M4 class was last seen on Nov 11 and comes off the page tomorrow." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-24", "items": [
-      { "area": "Warzone", "text": "Cronen Osprey on wzstats.gg: both builds now use the FT Stalwart MK2 stock, and the Sniper Support build drops the suppressor for a Locus PX3 Canted optic and a 100 Round Drum." },
-      { "area": "Warzone", "text": "WZ.55 Striga on wzstats.gg: EXP Narrow-Lite stock and Schlager Visiv-5 laser replace the Wire Stock and the rear grip. ISO Nightshade: the laser is now the Schlager Visiv-5." },
-      { "area": "Warzone", "text": "Hyeon Burst moved from B to A on warzoneloadout.games, with a new build (Locus PX3 Canted optic, 40 Round Mag). It stays in A tier here; no weapon changed tier on our list." },
-      { "area": "Warzone", "text": "The Sang 9mm and Mojave .357 builds could not be re-read today (that part of the warzoneloadout.games list did not load), so they keep yesterday’s check date." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a seventh day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-23", "items": [
-      { "area": "Warzone", "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes: the same 30 weapons, with the same top six." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a sixth day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-22", "items": [
-      { "area": "Warzone", "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes: the same 30 weapons, with the same top six." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a fifth day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-21", "items": [
-      { "area": "Warzone", "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes for the 29 weapons already listed, and the top six are the same." },
-      { "area": "Warzone", "text": "The Type 73 stays on the page. warzoneloadout.games still shows no build for it, so its build is now the one on wzstats.gg, which has the same five attachments." },
-      { "area": "Warzone", "text": "Oris 8.6 added in C tier, with the build from wzstats.gg. 30 weapons in all." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a fourth day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-20", "items": [
-      { "area": "Warzone", "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier or build changes: the same 29 weapons, with the same top six." },
-      { "area": "Warzone", "text": "warzoneloadout.games still shows no build for the Type 73, so its build is the one read on Nov 16. Today is its last day on the page unless it can be read again." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a third day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-19", "items": [
-      { "area": "Warzone", "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier or build changes: the same 29 weapons, with the same top six." },
-      { "area": "Warzone", "text": "warzoneloadout.games still shows no build for the Type 73, so its build is the one read on Nov 16. It comes off the page on Nov 21 unless it can be read again." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read for a second day, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-18", "items": [
-      { "area": "Warzone", "text": "Nine more weapons listed after the trackers added them: Oden, Krait P68, Rezi 12, Warlord, APOC-338, Signal 50, MAR-9, Sang 9mm and Mojave .357. 29 weapons in all." },
-      { "area": "Warzone", "text": "Hyeon Burst, Cronen Squall and FiNN LMG move up from B to A, and the Patriot XMR from C to B, after wzstats.gg put them in its A tier. The top six are unchanged." },
-      { "area": "Warzone", "text": "warzoneloadout.games did not show builds for five of its lower-ranked weapons today. The Type 73 build is still the one read on Nov 16, and the Oris 8.6 is left off until a build can be read." },
-      { "area": "Loadouts", "text": "Re-checked. No changes. YouTube could not be read today, so the pro classes are as last confirmed on Nov 17." },
-      { "area": "Rules", "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0." }
-    ] },
-    { "date": "2026-11-17", "items": [
-      { "area": "Loadouts", "text": "Ranked classes rebuilt from what pros are running now: HAN 86, VEL 46, ISO Nightshade and M4, each checked against the Ranked and CMG rules." },
-      { "area": "Warzone", "text": "Tiers and builds re-read from wzstats.gg and warzoneloadout.games: 20 weapons." },
-      { "area": "Site", "text": "New Match Night and Squad pages, and the loadout pages now look like the in-game class screen." },
-      { "area": "Maps", "text": "Detailed callouts added to Lotus, Lithium, Munition, Reactor U92, Rooftops and Sentry. A Callouts button on the map shows all, main only or none, and Edit names lets you rename them." }
-    ] },
-    { "date": "2026-11-16", "items": [
-      { "area": "Loadouts", "text": "Pros agreed to stop using the VEL 46 long barrel. The pro VEL 46 build now uses the light barrel." },
-      { "area": "Loadouts", "text": "A few pros started testing the ISO Nightshade." }
-    ] },
-    { "date": "2026-11-14", "items": [
-      { "area": "Rules", "text": "CMG Arena: Hardpoint respawn delay set to 2.5 seconds." }
-    ] },
-    { "date": "2026-11-13", "items": [
-      { "area": "Rules", "text": "CMG Arena: smokes banned in respawn modes." }
-    ] }
-  ]
+ "_about": "What changed, newest first. The daily refresh adds one entry per run (see tools/DAILY-LOADOUTS.md), even when nothing changed, so the home page can show when the site was last checked. area is one of Loadouts, Warzone, Rules, Maps, Site. Keep each line short and plain. Keep the newest 30 entries.",
+ "entries": [
+  {
+   "date": "2026-12-29",
+   "items": [
+    {
+     "area": "Loadouts",
+     "text": "Ranked Preseason only allows fixed classes, so the Loadouts page now opens on those: all 16, with a suggested pick for each role in every mode."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Pro classes are back for CMG and custom matches: HAN 86 and VEL 46 builds seen on Mercules, Nastie and Ethan since Dec 15."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena since Dec 4: ISO Nightshade, Kastov 762, Patriot XMR, Hyeon Burst, the VEL 46 long barrel, Flash Grenades and flash hider muzzles are banned, and every assault rifle needs an optic. The league settings are still Version 1.0."
+    },
+    {
+     "area": "Warzone",
+     "text": "PPSh-41 is up to S and Rezi 12 to A. WZ.55 Striga and VEL 46 are down to A. The JAK-12 is new at A. All builds re-read on both sites."
+    },
+    {
+     "area": "Maps",
+     "text": "Hijack now shows real Data Spike spots and Comm Stations on all three maps. Coal and Silkworm have player callouts. Map labels no longer cover each other: zoom in for more."
+    },
+    {
+     "area": "Maps",
+     "text": "Bomb Sites has a photo of every A and B site."
+    },
+    {
+     "area": "Site",
+     "text": "New Match Log: record map, mode and score, and see what to practice. Search & Destroy rounds are corrected to 90 seconds, and the advice to throw a Flash is gone because it is restricted."
+    }
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "First tier lists since Season 1 Reloaded. Axion, CSG-35 and VEL 46 moved up from A to S tier. Cronen Osprey and ISO Nightshade dropped from S to A. Hyeon Burst, Cronen Squall and FiNN LMG dropped from A to B. wzstats.gg now has Axion and CSG-35 in its META group and moved the Osprey and Nightshade down to A; warzoneloadout.games reshuffled its whole list."
+    },
+    {
+     "area": "Warzone",
+     "text": "Axion: warzoneloadout.games changed its build. It now runs the FSS Fireline Grip underbarrel and a 100 Round Drum in place of the 40 Round Mag and TA Harrow Stock."
+    },
+    {
+     "area": "Warzone",
+     "text": "PPSh-41: warzoneloadout.games changed its build. It now runs the Hanbit RDR-Tiger 50 barrel and a 53 Round Mag in place of the TT Banseok-24N barrel and Mire-50 Tac Grip."
+    },
+    {
+     "area": "Warzone",
+     "text": "No other build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages (list updated Dec 2), and the full warzoneloadout.games list was read, including the last five weapons that could not be opened for three days, so the Mojave .357 is re-checked and stays on the page. The JAK 12 shotgun added in Season 1 Reloaded is not on either tier list yet."
+    },
+    {
+     "area": "Loadouts",
+     "text": "The pro classes stay off the page. They were last confirmed on Nov 17 and no newer video or post naming pro builds was found today. The Nov 17 video is unchanged, thecodlocker.com has nothing newer than October, and TikTok could not be read. The Call of Duty League season starts Dec 4 with the Kickoff Classic, so new pro classes should follow."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes since Nov 14. The CDL Competitive Settings page could not be opened today; no report of a version newer than 1.0 was found, and no new pro agreements."
+    }
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked. No weapon changed tier and no build changed. All 27 weapons on the wzstats.gg list were re-read with their build pages; warzoneloadout.games has not changed since Nov 25."
+    },
+    {
+     "area": "Warzone",
+     "text": "The second page of the warzoneloadout.games list could not be opened again today, so the Mojave .357 was not re-checked and comes off the page after Dec 3 unless it can be read. That site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as last read on Nov 30. The update date on the wzstats.gg front page could not be read either, so its builds keep their Nov 30 source date."
+    },
+    {
+     "area": "Warzone",
+     "text": "Season 1 Reloaded goes live today at 9 AM Pacific, after this check. It adds the JAK 12 shotgun and the ZLR Talonhawk melee weapon. Neither tier site had changed its list yet; tomorrow's refresh picks up whatever moves."
+    },
+    {
+     "area": "Loadouts",
+     "text": "The pro classes are off the page for now. They were last confirmed on Nov 17, which is more than 14 days ago, and no newer video or post naming pro builds was found today. The Nov 17 video could be read and is unchanged; TikTok and the other YouTube videos tried could not be read, and thecodlocker.com has nothing newer than October. The CDL Kickoff Classic starts Dec 4, so new pro classes should follow."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "APOC-338: wzstats.gg changed its build. It now uses the Locus PX3 Canted optic and adds the Bruen Renegade Grip underbarrel, dropping the stock. warzoneloadout.games has its own build, so the APOC-338 now shows two builds."
+    },
+    {
+     "area": "Warzone",
+     "text": "Type 73, Oris 8.6 and MAR-9 moved up from C to B tier: wzstats.gg now lists all three in its A tier. warzoneloadout.games still has the Type 73 and Oris 8.6 in D and the MAR-9 in C."
+    },
+    {
+     "area": "Warzone",
+     "text": "No other weapon changed tier and no other build changed. wzstats.gg updated its list on Nov 30; warzoneloadout.games has not changed since Nov 25. The second page of the warzoneloadout.games list could not be opened today, so the Mojave .357 was not re-checked and that site's builds for the APOC-338, Type 73, Oris 8.6 and Signal 50 are as read yesterday."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube and TikTok could not be read today, so the Nov 17 pro class video was not re-checked, and no newer pro video or post was found. thecodlocker.com has nothing newer than October. The pro classes were last confirmed on Nov 17, so today is their last day on the page unless a newer source turns up."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg updated its list on Nov 29; warzoneloadout.games has not changed since Nov 25."
+    },
+    {
+     "area": "Warzone",
+     "text": "Warlord: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 25. The wzstats.gg build stays."
+    },
+    {
+     "area": "Warzone",
+     "text": "The Sang 9mm is off the Warzone page for now: warzoneloadout.games still lists it but has not shown a build for it since Nov 25. It returns when a build is shown again."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube and TikTok could not be read today, so the Nov 17 pro class video was not re-checked, and no newer pro video or post was found. thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked all 30 weapons. No weapon changed tier and no build changed. wzstats.gg last updated its list on Nov 27; warzoneloadout.games has not changed since Nov 25."
+    },
+    {
+     "area": "Warzone",
+     "text": "Astaroth .57: the second build, from warzoneloadout.games, was removed because that site has not shown it since Nov 23. The wzstats.gg build stays."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games still does not show its builds for the Warlord and Sang 9mm. The Sang 9mm keeps its Nov 25 check date and comes off the page tomorrow unless its build is shown again."
+    },
+    {
+     "area": "Warzone",
+     "text": "The wzstats.gg build pages for the Type 73 and Oris 8.6 could not be opened today. Both builds were confirmed on warzoneloadout.games, which shows the same attachments."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. The description of the Nov 17 pro class video could be read again and still lists the same HAN 86, VEL 46 and ISO Nightshade builds, but nothing newer was found. TikTok and two older YouTube videos could not be read, and thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes since Nov 14. CDL Competitive Settings are still Version 1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "KG-7 Vulcan moved up to the top (META) tier on wzstats.gg, so both sites now rank it in their top tier. It was already S tier here."
+    },
+    {
+     "area": "Warzone",
+     "text": "On warzoneloadout.games the Hyeon Burst dropped from A to B, and the Type 73 and Oris 8.6 dropped from C to D. On our list the Hyeon Burst stays in A tier and the other two stay in C tier."
+    },
+    {
+     "area": "Warzone",
+     "text": "No weapon changed tier on our list and no build changed. All 30 weapons were re-read today. warzoneloadout.games now shows the Type 73 and Oris 8.6 with the same build as wzstats.gg."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games did not show its builds for the Astaroth .57, Warlord and Sang 9mm today, so those are still the last ones it showed. The Sang 9mm keeps its Nov 25 check date and comes off the page after Nov 28 if its build is still not shown."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read today (the Nov 17 pro class video and the other videos tried returned errors or rate limits) and TikTok does not allow automated reading, so the pro classes are as last confirmed on Nov 17. thecodlocker.com has nothing newer than October. Unless a newer source turns up, the pro classes drop off the page after Dec 1."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Patriot XMR moves up from B to A after warzoneloadout.games raised it to its B tier. It now has two builds: wzstats.gg switched its optic to the Locus PX3 Canted, and warzoneloadout.games shows it with the Cronen R808."
+    },
+    {
+     "area": "Warzone",
+     "text": "KG-7 Vulcan on wzstats.gg: the Bruen KG-7 MK. IV stock and XRK Clutch-LS laser replace the TT G76-RP Stock and KT76 Light Bolt. The two sites no longer agree, so both builds are shown."
+    },
+    {
+     "area": "Warzone",
+     "text": "X-58 Nyx and PPSh-41 on wzstats.gg: both swap the Mire-50 Tac Grip for the FSS Tac90 Grip and add the XRK Clutch-LS laser, in place of the Nyx's BOK-980 rear grip and the PPSh's TT Banseok-24N barrel. warzoneloadout.games still shows the old builds, so both are listed."
+    },
+    {
+     "area": "Warzone",
+     "text": "M4 on wzstats.gg: the Demo HVR2 Stock replaces the PF1 Fixed Stock. Axion on wzstats.gg: the TA Harrow Stock replaces the FSS Tac90 Grip."
+    },
+    {
+     "area": "Warzone",
+     "text": "Kastov 762 moved from B to A on warzoneloadout.games. It stays in A tier here, and no other weapon changed tier."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games did not show its builds for the Astaroth .57, Warlord, Signal 50, Sang 9mm and Mojave .357 today, so those are still the ones last read on Nov 25. The Sang 9mm and Mojave .357 keep that check date."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. The description of the Nov 17 pro class video could be read again today and still lists the same HAN 86, VEL 46 and ISO Nightshade pro builds; nothing newer was found. The M4 class, last seen on Nov 11, has dropped off the page."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Hyeon Burst on wzstats.gg: new build with the Hyeon Auto Apex, Locus PX3 Canted optic, 60 Round Drum Mag and HVY-80 Stockpad. The Hyperburst Apex, Cronen R808, rear grip and high velocity rounds are gone."
+    },
+    {
+     "area": "Warzone",
+     "text": "CSG-35 on wzstats.gg: the Matuzek Fire-Pro rear grip replaces the CQC Stop underbarrel."
+    },
+    {
+     "area": "Warzone",
+     "text": "Cronen Squall: wzstats.gg now runs a Locus PX3 Canted optic, FSS Fireline Grip and 60 Round Drum, so the two sites no longer agree and both builds are shown."
+    },
+    {
+     "area": "Warzone",
+     "text": "No weapon changed tier. All 30 weapons were re-read on both sites today."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for an eighth day, so the pro classes are as last confirmed on Nov 17. The M4 class was last seen on Nov 11 and comes off the page tomorrow."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Cronen Osprey on wzstats.gg: both builds now use the FT Stalwart MK2 stock, and the Sniper Support build drops the suppressor for a Locus PX3 Canted optic and a 100 Round Drum."
+    },
+    {
+     "area": "Warzone",
+     "text": "WZ.55 Striga on wzstats.gg: EXP Narrow-Lite stock and Schlager Visiv-5 laser replace the Wire Stock and the rear grip. ISO Nightshade: the laser is now the Schlager Visiv-5."
+    },
+    {
+     "area": "Warzone",
+     "text": "Hyeon Burst moved from B to A on warzoneloadout.games, with a new build (Locus PX3 Canted optic, 40 Round Mag). It stays in A tier here; no weapon changed tier on our list."
+    },
+    {
+     "area": "Warzone",
+     "text": "The Sang 9mm and Mojave .357 builds could not be re-read today (that part of the warzoneloadout.games list did not load), so they keep yesterday’s check date."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a seventh day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes: the same 30 weapons, with the same top six."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a sixth day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-22",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes: the same 30 weapons, with the same top six."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a fifth day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier moves and no build changes for the 29 weapons already listed, and the top six are the same."
+    },
+    {
+     "area": "Warzone",
+     "text": "The Type 73 stays on the page. warzoneloadout.games still shows no build for it, so its build is now the one on wzstats.gg, which has the same five attachments."
+    },
+    {
+     "area": "Warzone",
+     "text": "Oris 8.6 added in C tier, with the build from wzstats.gg. 30 weapons in all."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a fourth day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier or build changes: the same 29 weapons, with the same top six."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games still shows no build for the Type 73, so its build is the one read on Nov 16. Today is its last day on the page unless it can be read again."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a third day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Re-checked on wzstats.gg and warzoneloadout.games. No tier or build changes: the same 29 weapons, with the same top six."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games still shows no build for the Type 73, so its build is the one read on Nov 16. It comes off the page on Nov 21 unless it can be read again."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read for a second day, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-18",
+   "items": [
+    {
+     "area": "Warzone",
+     "text": "Nine more weapons listed after the trackers added them: Oden, Krait P68, Rezi 12, Warlord, APOC-338, Signal 50, MAR-9, Sang 9mm and Mojave .357. 29 weapons in all."
+    },
+    {
+     "area": "Warzone",
+     "text": "Hyeon Burst, Cronen Squall and FiNN LMG move up from B to A, and the Patriot XMR from C to B, after wzstats.gg put them in its A tier. The top six are unchanged."
+    },
+    {
+     "area": "Warzone",
+     "text": "warzoneloadout.games did not show builds for five of its lower-ranked weapons today. The Type 73 build is still the one read on Nov 16, and the Oris 8.6 is left off until a build can be read."
+    },
+    {
+     "area": "Loadouts",
+     "text": "Re-checked. No changes. YouTube could not be read today, so the pro classes are as last confirmed on Nov 17."
+    },
+    {
+     "area": "Rules",
+     "text": "CMG Arena rules re-read: no changes. CDL Competitive Settings are still v1.0."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "items": [
+    {
+     "area": "Loadouts",
+     "text": "Ranked classes rebuilt from what pros are running now: HAN 86, VEL 46, ISO Nightshade and M4, each checked against the Ranked and CMG rules."
+    },
+    {
+     "area": "Warzone",
+     "text": "Tiers and builds re-read from wzstats.gg and warzoneloadout.games: 20 weapons."
+    },
+    {
+     "area": "Site",
+     "text": "New Match Night and Squad pages, and the loadout pages now look like the in-game class screen."
+    },
+    {
+     "area": "Maps",
+     "text": "Detailed callouts added to Lotus, Lithium, Munition, Reactor U92, Rooftops and Sentry. A Callouts button on the map shows all, main only or none, and Edit names lets you rename them."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "items": [
+    {
+     "area": "Loadouts",
+     "text": "Pros agreed to stop using the VEL 46 long barrel. The pro VEL 46 build now uses the light barrel."
+    },
+    {
+     "area": "Loadouts",
+     "text": "A few pros started testing the ISO Nightshade."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-14",
+   "items": [
+    {
+     "area": "Rules",
+     "text": "CMG Arena: Hardpoint respawn delay set to 2.5 seconds."
+    }
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "items": [
+    {
+     "area": "Rules",
+     "text": "CMG Arena: smokes banned in respawn modes."
+    }
+   ]
+  }
+ ]
 }

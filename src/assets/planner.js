@@ -399,7 +399,29 @@
 			lastK = c.k;
 			Object.keys(SC).forEach(function (g) { var L = SC[g]; for (var i = 0; i < L.length; i++) place(L[i], c.k); });
 			svg.classList.toggle('show-labels', c.k > S.kMin * 1.45);
+			declutter();
 		}
+	}
+	// Labels keep their size on screen, so zoomed out they would cover each other and the markers. Draw the main names
+	// first, then as many detailed ones as fit; the rest appear as you zoom in. Edit mode shows everything.
+	function declutter() {
+		var k = S.cam.k, edit = S.tool === 'layers', used = [], marks = SC.obj, room = edit || S.vw >= 700 || k > S.kMin * 1.35;
+		SC.call.forEach(function (o) {
+			o.up = 0;
+			if (o.kind === 'hill') marks.forEach(function (m) { var dy = (m.y - o.y) * k; if (Math.abs(m.x - o.x) < 2 && dy > 0 && dy < 29) o.up = 29 - dy; });
+			o.el.setAttribute('transform', 'translate(' + r2(o.x) + ',' + r2(o.y - o.up / k) + ') scale(' + (1 / k).toFixed(5) + ')');
+		});
+		['hill', 'main', 'detail'].forEach(function (kind) {
+			SC.call.forEach(function (o) {
+				if (o.kind !== kind) return;
+				var x = o.x * k, y = o.y * k - o.up, ok = edit || (kind !== 'detail' || room);
+				if (ok && !edit) {
+					ok = !used.some(function (u) { return Math.abs(u.x - x) < (u.w + o.w) / 2 + 3 && Math.abs(u.y - y) < (u.h + o.h) / 2 + 2; }) &&
+						!marks.some(function (m) { return Math.abs(m.x * k - x) < 15 + o.w / 2 && Math.abs(m.y * k - y) < 15 + o.h / 2; });
+				}
+				if (ok) { used.push({ x: x, y: y, w: o.w, h: o.h }); o.el.removeAttribute('display'); } else o.el.setAttribute('display', 'none');
+			});
+		});
 	}
 	function startLoop() { if (!S.raf) { S.lastT = performance.now(); S.raf = requestAnimationFrame(tick); } }
 	function stopAnim() { S.anim = null; S.vel = null; }
@@ -516,18 +538,19 @@
 			}
 		}
 		if (S.mode === 'hj' && MAP.hj) {
-			if (MAP.hj.spike) {
-				var kx = MAP.hj.spike.x * 1000, ky = MAP.hj.spike.y * 1000;
-				gObj.appendChild(s('circle', { cx: r2(kx), cy: r2(ky), r: 75, fill: 'rgba(216,169,75,0.12)', stroke: '#f0c66b', 'stroke-width': 2, 'stroke-dasharray': '8 7', 'vector-effect': 'non-scaling-stroke' }));
-				var gk = s('g', { 'class': 'mk mk-spike', 'data-tip': 'Data Spike starts around the central area (approximate)' });
-				gk.appendChild(s('circle', { r: 15, fill: '#d8a94b', stroke: '#1b1608', 'stroke-width': 2 }));
-				gk.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 850, fill: '#1b1608', 'font-family': FONT }, 'DS'));
-				gObj.appendChild(gk); track(SC.obj, gk, kx, ky);
-			}
+			var spots = (MAP.hj.spots || []).length ? MAP.hj.spots : (MAP.hj.spike ? [MAP.hj.spike] : []);
+			// The Spike moves through the spots in order, one step after every plant.
+			for (var si = 0; si + 1 < spots.length; si++) gObj.appendChild(s('line', { x1: r2(spots[si].x * 1000), y1: r2(spots[si].y * 1000), x2: r2(spots[si + 1].x * 1000), y2: r2(spots[si + 1].y * 1000), stroke: '#f0c66b', 'stroke-width': 2, 'stroke-opacity': 0.55, 'stroke-dasharray': '6 7', 'vector-effect': 'non-scaling-stroke' }));
+			spots.forEach(function (sp, i) {
+				var many = spots.length > 1, gk = s('g', { 'class': 'mk mk-spike', 'data-tip': 'Data Spike' + (many ? ' spot ' + (i + 1) + ' of ' + spots.length : '') + (sp.name ? ' \u00b7 ' + sp.name : '') + (many ? ' \u00b7 moves on after every plant' : ' \u00b7 always here') });
+				gk.appendChild(s('path', { d: 'M0,-18 L18,0 L0,18 L-18,0 Z', fill: '#d8a94b', stroke: '#1b1608', 'stroke-width': 2 }));
+				gk.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': many ? 13 : 11, 'font-weight': 850, fill: '#1b1608', 'font-family': FONT }, many ? String(i + 1) : 'DS'));
+				gObj.appendChild(gk); track(SC.obj, gk, sp.x * 1000, sp.y * 1000);
+			});
 			(MAP.hj.commStations || []).forEach(function (cs, i) {
 				var ccol = i ? '#ff6b4a' : '#4fc3f7', cx0 = cs.x * 1000, cy0 = cs.y * 1000;
-				if (cs.r) gObj.appendChild(s('circle', { cx: r2(cx0), cy: r2(cy0), r: r2(cs.r * 1000), fill: ccol, 'fill-opacity': 0.1, stroke: ccol, 'stroke-width': 2, 'stroke-dasharray': '8 7', 'vector-effect': 'non-scaling-stroke' }));
-				var gc = s('g', { 'class': 'mk mk-comm', 'data-tip': cs.estimated ? 'Comm Station area \u00b7 estimated, not confirmed' : 'Comm Station' });
+				if (cs.r) gObj.appendChild(s('circle', { cx: r2(cx0), cy: r2(cy0), r: r2(cs.r * 1000), fill: ccol, 'fill-opacity': 0.1, stroke: ccol, 'stroke-width': 2, 'stroke-dasharray': cs.estimated ? '8 7' : null, 'vector-effect': 'non-scaling-stroke' }));
+				var gc = s('g', { 'class': 'mk mk-comm', 'data-tip': cs.estimated ? 'Comm Station area \u00b7 estimated, not confirmed' : 'Comm Station \u00b7 its team stands in the ring for 3 seconds to stop an upload' });
 				gc.appendChild(s('path', { d: 'M0,-17 L15,-8.5 L15,8.5 L0,17 L-15,8.5 L-15,-8.5 Z', fill: '#12160c', stroke: ccol, 'stroke-width': 2.4 }));
 				gc.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 850, fill: ccol, 'font-family': FONT }, cs.estimated ? 'CS?' : 'CS'));
 				gObj.appendChild(gc); track(SC.obj, gc, cx0, cy0);
@@ -670,7 +693,9 @@
 			var g = s('g', { 'class': 'co' + (team ? ' co-team' : '') + (det ? ' co-detail' : '') + (edit ? ' is-edit' : ''), 'data-co': edit ? i : null });
 			g.appendChild(s('rect', { x: -w / 2, y: -hh / 2, width: w, height: hh, rx: det ? 4.5 : 6, fill: det ? 'rgba(8,10,7,0.66)' : 'rgba(8,10,7,0.82)', stroke: team ? 'rgba(240,198,107,0.8)' : (det ? 'rgba(163,179,124,0.42)' : 'rgba(233,236,223,0.3)'), 'stroke-width': det ? 0.9 : 1.1, 'stroke-dasharray': edit ? '3 2' : null }));
 			g.appendChild(s('text', { y: det ? 3 : 3.7, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': det ? 700 : 750, 'letter-spacing': 0.5, fill: team ? '#f0c66b' : (det ? '#cdd6b4' : '#e9ecdf'), 'font-family': FONT }, txt));
-			gCall.appendChild(g); track(SC.call, g, c.x * 1000, c.y * 1000);
+			gCall.appendChild(g);
+			var o = track(SC.call, g, c.x * 1000, c.y * 1000);
+			o.w = w; o.h = hh; o.kind = det ? 'detail' : (c.k === 'hill' ? 'hill' : 'main');
 		});
 	}
 	function renderAll() { renderRot(); renderSpawns(); renderObj(); renderStarter(); renderItems(); renderCallouts(); lastK = -1; applyCam(); syncCoBar(); }
@@ -1083,12 +1108,13 @@
 				html += '<div class="pl-sites">' + (MAP.hj.spawns || []).map(function (sp, i) {
 					return '<button type="button" class="pl-site pl-site-' + (i ? 'A' : 'B') + '" data-fly-xy="' + sp.x + ',' + sp.y + '"><b>SP</b><span>Team spawn</span></button>';
 				}).join('');
-				if (MAP.hj.spike) html += '<button type="button" class="pl-site pl-site-bomb" data-fly-xy="' + MAP.hj.spike.x + ',' + MAP.hj.spike.y + '"><b>DS</b><span>Data Spike start area (approx.)</span></button>';
+				var sps = MAP.hj.spots || [];
+				html += sps.map(function (sp, i) { return '<button type="button" class="pl-site pl-site-bomb" data-fly-xy="' + sp.x + ',' + sp.y + '"><b>' + (sps.length > 1 ? i + 1 : 'DS') + '</b><span>Data Spike \u00b7 ' + esc(sp.name) + '</span></button>'; }).join('');
 				html += (MAP.hj.commStations || []).map(function (cs, i) {
 					return '<button type="button" class="pl-site pl-site-' + (i ? 'A' : 'B') + '" data-fly-xy="' + cs.x + ',' + cs.y + '"><b>CS</b><span>Comm Station' + (cs.estimated ? ' (est.)' : '') + '</span></button>';
 				}).join('');
 				var est = (MAP.hj.commStations || []).some(function (cs) { return cs.estimated; });
-				html += '</div><p class="pl-empty" style="margin-top:10px">Each team plants at the enemy Comm Station on the other side of the map.' + (est ? ' Exact Comm Station positions for ' + esc(MAP.name) + ' have not been published, so the dashed zones are estimates: each covers a team spawn and the nearest Domination flag.' : '') + '</p>' + srcLine([MAP.sources && MAP.sources.hj]);
+				html += '</div><p class="pl-empty" style="margin-top:10px">Plant at the enemy Comm Station within 45 seconds of picking the Spike up. ' + (sps.length > 1 ? 'The Spike moves to the next spot after every plant, and round two starts again at 1.' : 'On this map the Spike always comes back to the same spot.') + (est ? ' Exact Comm Station positions for ' + esc(MAP.name) + ' have not been published, so the dashed zones are estimates: each covers a team spawn and the nearest Domination flag.' : '') + '</p>' + srcLine([MAP.sources && MAP.sources.hj]);
 			} else {
 				html += '<p class="pl-empty">Comm Station and Data Spike positions for ' + esc(MAP.name) + ' have not been mapped yet. You can still plan here and mark them with labels.</p>';
 			}

@@ -227,7 +227,7 @@
     {
       "key": "snd",
       "name": "Search & Destroy",
-      "rules": "One life per round, two-minute rounds, first to six. Teams swap between attack and defense.",
+      "rules": "One life per round, 90-second rounds, first to six. Teams swap sides every round. The plant takes 5 seconds, the bomb runs for 45 and the defuse takes 7.5, so a defuse has to start within 37.5 seconds of the plant.",
       "jobs": [
         { "job": "Entry", "who": ["entry"], "what": "First contact and the opening pick." },
         { "job": "Trade", "who": ["sub"], "what": "One step behind the entry. Kills whoever kills them." },
@@ -246,7 +246,7 @@
     {
       "key": "hj",
       "name": "Hijack",
-      "rules": "Four-minute rounds, first to 300, sides swap between rounds. One Data Spike starts near the middle. Carry, throw or pass it to the enemy Comm Station and plant it. It scores while it stays planted, with a bonus if the upload finishes. A defuse, or a dropped Spike nobody picks up, sends it back to the middle.",
+      "rules": "Two four-minute rounds, up to 150 points each, with sides swapped after the first, and overtime if it ends level. Carry, throw or pass the Data Spike to the enemy Comm Station and plant it within 45 seconds of picking it up. A carried plant scores 30, a thrown one 15, then 1 point a second for up to 30 seconds. To stop an upload, stand in the ring at your own Comm Station for 3 seconds.",
       "jobs": [
         { "job": "Carrier", "who": ["sub"], "what": "Moves the Spike and passes before dying with it. Has no lethal while carrying." },
         { "job": "Lead forward", "who": ["entry"], "what": "Reaches the enemy Comm Station first and wins the fight before the Spike shows up." },
@@ -255,9 +255,9 @@
       ],
       "notes": [
         "Do not send everyone at the Spike. Win the fights around the middle first, then take it.",
-        "A pass to an open teammate beats walking the carrier into three guns. Throws are short, so only throw when the receiver is clear.",
+        "A pass to an open teammate beats walking the carrier into three guns. Throws are short, so only throw when the receiver is clear. Carry the plant in when you can: it is worth twice a thrown one.",
         "On defense, get in front of their carrier. Chasing from behind is usually too late.",
-        "After a defuse the Spike is back in the middle. Be ready for the next race straight away.",
+        "Know where the Spike comes back. On Lotus it is always Main Road. On Lithium and Munition it moves to the next spot after every plant, and round two starts again at spot 1. Send someone to the next spot early.",
         "Sources disagree on who should carry: one says the fastest SMG, another says the player with the most utility left. Pick one before the round and call it."
       ],
       "habits": [
@@ -323,7 +323,9 @@
     { "n": 17, "kind": "Guide", "title": "MW4 Hijack Game Mode Explained", "by": "Modern Warfare 4 Wiki (cod-mw4.wiki)", "url": "http://cod-mw4.wiki/multiplayer/cod-mw4-hijack-game-mode", "used": "A beta-era role and weapon table for Hijack, and the advice to name a carrier before the round. MW4." },
     { "n": 18, "kind": "Data", "title": "Player Roles, 2024 CDL Season", "by": "Keilan Kenny", "url": "https://keilankenny.substack.com/p/call-of-duty", "used": "Splitting players in the same role into objective-focused and pressure-focused by hill time." },
     { "n": 19, "kind": "TikTok", "title": "Hardpoint isn't about everyone sitting on the hill", "by": "Big Joe (@bigjoecodm)", "url": "https://www.tiktok.com/@bigjoecodm/video/7682104231041453330", "used": "Caption only: control the spawn and rotate early. CoD Mobile." },
-    { "n": 20, "kind": "Official", "title": "2027 Season Announcement", "by": "Call of Duty League", "url": "https://callofdutyleague.com/en-us/news/2027-season-announcement", "used": "The 2027 season is played on MW4 with Hardpoint, Search & Destroy and Hijack." }
+    { "n": 20, "kind": "Official", "title": "2027 Season Announcement", "by": "Call of Duty League", "url": "https://callofdutyleague.com/en-us/news/2027-season-announcement", "used": "The 2027 season is played on MW4 with Hardpoint, Search & Destroy and Hijack." },
+    { "n": 21, "kind": "Guide", "title": "MW4 Ranked Play: Maps, Rules and Classes", "by": "COD Central", "url": "https://codcentral.net/mw4-ranked/", "used": "Round clocks, Hijack scoring, Data Spike spots and Comm Stations, checked in the CDL modes in December." },
+    { "n": 22, "kind": "Guide", "title": "MW4 CDL Rules: Maps, Modes and Banned Items", "by": "NeuralBoost", "url": "https://neuralboost.gg/blog/modern-warfare-4-cdl-rules-maps-modes-and-banned-items", "used": "A second source for the Search & Destroy timers and the Hijack scoring." }
   ],
   "limits": [
     "Most role theory comes from earlier Call of Duty titles. The same four roles have been played 4v4 since 2021, so it carries over, but only the entries marked MW4 are about this game.",
