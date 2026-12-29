@@ -27,20 +27,20 @@
 	var ROLE = {
 		ar: { label: 'AR', name: 'Main AR', color: '#4fc3f7', ink: '#04202c' },
 		flex: { label: 'FX', name: 'Flex', color: '#b388ff', ink: '#1c0d33' },
-		entry: { label: 'EN', name: 'Entry SMG', color: '#ffb74d', ink: '#2e1a00' },
+		entry: { label: 'EN', name: 'Entry SMG', color: '#ffc857', ink: '#2e1a00' },
 		sub: { label: 'S2', name: 'Second SMG', color: '#81c784', ink: '#0b240f' },
-		team: { label: 'TM', name: 'Whole team', color: '#e9ecdf', ink: '#14160f' }
+		team: { label: 'TM', name: 'Whole team', color: '#dce5ef', ink: '#121a22' }
 	};
 	var ICONS = {
 		ar: ROLE.ar, flex: ROLE.flex, entry: ROLE.entry, sub: ROLE.sub,
 		enemy: { label: '\u2715', name: 'Enemy', color: '#ff5a5a', ink: '#2b0505' },
-		smoke: { label: 'SMK', name: 'Smoke', color: '#b9bfb0', ink: '#16180f' },
-		flash: { label: 'FLS', name: 'Flash', color: '#f6f6ef', ink: '#16180f' },
-		stun: { label: 'STN', name: 'Stun', color: '#ffe082', ink: '#2b2300' },
+		smoke: { label: 'SMK', name: 'Smoke', color: '#a3b7cc', ink: '#131b23' },
+		flash: { label: 'FLS', name: 'Flash', color: '#eef2f7', ink: '#131b23' },
+		stun: { label: 'STN', name: 'Stun', color: '#ffdd96', ink: '#2b2300' },
 		frag: { label: 'FRG', name: 'Frag', color: '#ff8a65', ink: '#2b0d03' },
 		semtex: { label: 'SEM', name: 'Semtex', color: '#ff7043', ink: '#2b0a01' },
 		trophy: { label: 'TRP', name: 'Trophy', color: '#80cbc4', ink: '#04211e' },
-		spawn: { label: 'SP', name: 'Spawn', color: '#cbbd8f', ink: '#221d0b' }
+		spawn: { label: 'SP', name: 'Spawn', color: '#96acc4', ink: '#221d0b' }
 	};
 	var TOOLS = [
 		{ k: 'pan', name: 'Move', key: 'v' },
@@ -400,7 +400,18 @@
 			Object.keys(SC).forEach(function (g) { var L = SC[g]; for (var i = 0; i < L.length; i++) place(L[i], c.k); });
 			svg.classList.toggle('show-labels', c.k > S.kMin * 1.45);
 			declutter();
+			sharpen();
 		}
+	}
+	// The page opens on the small picture. The sharp one loads once the map is drawn larger than the small one can fill.
+	var sharp = 0;
+	function sharpen() {
+		if (sharp || !img || !MAP.image || !MAP.image.small || S.cam.k * (window.devicePixelRatio || 1) < 1.35) return;
+		sharp = 1;
+		var big = new Image();
+		big.onload = function () { img.src = big.src; };
+		big.onerror = function () { sharp = 0; };
+		big.src = MAP.image.url;
 	}
 	// Labels keep their size on screen, so zoomed out they would cover each other and the markers. Draw the main names
 	// first, then as many detailed ones as fit; the rest appear as you zoom in. Edit mode shows everything.
@@ -510,12 +521,12 @@
 			hsAll.forEach(function (hl) {
 				var x = hl.x * 1000, y = hl.y * 1000, sel = S.sel === 'h' + hl.n, dim = curI >= 0 && String(hl.n) !== S.step && hl.n !== nextN;
 				var g = s('g', { 'class': 'mk mk-hill' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : ''), 'data-tip': 'P' + hl.n + ' \u00b7 ' + hl.name + (curI >= 0 && hl.n === nextN ? ' \u00b7 next hill' : ''), 'data-hill': hl.n });
-				g.appendChild(s('circle', { r: 22, fill: 'rgba(216,169,75,0.22)', 'class': 'mk-halo' }));
-				g.appendChild(s('circle', { r: 14.5, fill: '#d8a94b', stroke: '#1b1608', 'stroke-width': 2 }));
+				g.appendChild(s('circle', { r: 22, fill: 'rgba(255, 200, 87,0.22)', 'class': 'mk-halo' }));
+				g.appendChild(s('circle', { r: 14.5, fill: '#ffc857', stroke: '#1b1608', 'stroke-width': 2 }));
 				g.appendChild(s('text', { y: 4.6, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 800, fill: '#1b1608', 'font-family': FONT }, 'P' + hl.n));
 				gObj.appendChild(g); track(SC.obj, g, x, y);
 				var lb = s('g', { 'class': 'mk-label' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') });
-				lb.appendChild(s('text', { y: 34, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 650, fill: '#f3f1e6', stroke: 'rgba(0,0,0,0.85)', 'stroke-width': 3.2, 'paint-order': 'stroke', 'font-family': FONT }, hl.name));
+				lb.appendChild(s('text', { y: 34, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 650, fill: '#e5ecf4', stroke: 'rgba(0, 0, 0,0.85)', 'stroke-width': 3.2, 'paint-order': 'stroke', 'font-family': FONT }, hl.name));
 				gObj.appendChild(lb); track(SC.obj, lb, x, y);
 			});
 		} else if (S.mode === 'snd' && HAS_SND) {
@@ -524,26 +535,26 @@
 				var x = st.x * 1000, y = st.y * 1000;
 				var g = s('g', { 'class': 'mk mk-site' + (S.sel === 's' + st.id ? ' is-sel' : ''), 'data-tip': st.id + ' bomb site' });
 				g.appendChild(s('rect', { x: -24, y: -24, width: 48, height: 48, rx: 14, fill: col, opacity: 0.22, 'class': 'mk-halo' }));
-				g.appendChild(s('rect', { x: -17, y: -17, width: 34, height: 34, rx: 10, fill: col, stroke: 'rgba(0,0,0,0.65)', 'stroke-width': 2 }));
-				g.appendChild(s('text', { y: 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, fill: '#0b0d0a', 'font-family': FONT }, st.id));
+				g.appendChild(s('rect', { x: -17, y: -17, width: 34, height: 34, rx: 10, fill: col, stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 2 }));
+				g.appendChild(s('text', { y: 7, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, fill: '#0d1319', 'font-family': FONT }, st.id));
 				gObj.appendChild(g); track(SC.obj, g, x, y);
 			});
 			if (MAP.snd.bomb) {
 				var b = MAP.snd.bomb, bx = b.x * 1000, by = b.y * 1000;
 				var g2 = s('g', { 'class': 'mk mk-bomb', 'data-tip': 'Bomb spawn (attackers)' + (b.approx ? ' \u00b7 approximate' : '') });
-				g2.appendChild(s('circle', { r: 16, fill: '#1a1c16', stroke: '#cbbd8f', 'stroke-width': 2 }));
-				g2.appendChild(s('circle', { cx: -1, cy: 2, r: 7, fill: '#cbbd8f' }));
-				g2.appendChild(s('path', { d: 'M4,-3 L8,-8 M9,-11 L10,-10 M11,-7 L12,-7', stroke: '#ffb74d', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' }));
+				g2.appendChild(s('circle', { r: 16, fill: '#17202a', stroke: '#96acc4', 'stroke-width': 2 }));
+				g2.appendChild(s('circle', { cx: -1, cy: 2, r: 7, fill: '#96acc4' }));
+				g2.appendChild(s('path', { d: 'M4,-3 L8,-8 M9,-11 L10,-10 M11,-7 L12,-7', stroke: '#ffc857', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' }));
 				gObj.appendChild(g2); track(SC.obj, g2, bx, by);
 			}
 		}
 		if (S.mode === 'hj' && MAP.hj) {
 			var spots = (MAP.hj.spots || []).length ? MAP.hj.spots : (MAP.hj.spike ? [MAP.hj.spike] : []);
 			// The Spike moves through the spots in order, one step after every plant.
-			for (var si = 0; si + 1 < spots.length; si++) gObj.appendChild(s('line', { x1: r2(spots[si].x * 1000), y1: r2(spots[si].y * 1000), x2: r2(spots[si + 1].x * 1000), y2: r2(spots[si + 1].y * 1000), stroke: '#f0c66b', 'stroke-width': 2, 'stroke-opacity': 0.55, 'stroke-dasharray': '6 7', 'vector-effect': 'non-scaling-stroke' }));
+			for (var si = 0; si + 1 < spots.length; si++) gObj.appendChild(s('line', { x1: r2(spots[si].x * 1000), y1: r2(spots[si].y * 1000), x2: r2(spots[si + 1].x * 1000), y2: r2(spots[si + 1].y * 1000), stroke: '#ffc857', 'stroke-width': 2, 'stroke-opacity': 0.55, 'stroke-dasharray': '6 7', 'vector-effect': 'non-scaling-stroke' }));
 			spots.forEach(function (sp, i) {
 				var many = spots.length > 1, gk = s('g', { 'class': 'mk mk-spike', 'data-tip': 'Data Spike' + (many ? ' spot ' + (i + 1) + ' of ' + spots.length : '') + (sp.name ? ' \u00b7 ' + sp.name : '') + (many ? ' \u00b7 moves on after every plant' : ' \u00b7 always here') });
-				gk.appendChild(s('path', { d: 'M0,-18 L18,0 L0,18 L-18,0 Z', fill: '#d8a94b', stroke: '#1b1608', 'stroke-width': 2 }));
+				gk.appendChild(s('path', { d: 'M0,-18 L18,0 L0,18 L-18,0 Z', fill: '#ffc857', stroke: '#1b1608', 'stroke-width': 2 }));
 				gk.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': many ? 13 : 11, 'font-weight': 850, fill: '#1b1608', 'font-family': FONT }, many ? String(i + 1) : 'DS'));
 				gObj.appendChild(gk); track(SC.obj, gk, sp.x * 1000, sp.y * 1000);
 			});
@@ -551,7 +562,7 @@
 				var ccol = i ? '#ff6b4a' : '#4fc3f7', cx0 = cs.x * 1000, cy0 = cs.y * 1000;
 				if (cs.r) gObj.appendChild(s('circle', { cx: r2(cx0), cy: r2(cy0), r: r2(cs.r * 1000), fill: ccol, 'fill-opacity': 0.1, stroke: ccol, 'stroke-width': 2, 'stroke-dasharray': cs.estimated ? '8 7' : null, 'vector-effect': 'non-scaling-stroke' }));
 				var gc = s('g', { 'class': 'mk mk-comm', 'data-tip': cs.estimated ? 'Comm Station area \u00b7 estimated, not confirmed' : 'Comm Station \u00b7 its team stands in the ring for 3 seconds to stop an upload' });
-				gc.appendChild(s('path', { d: 'M0,-17 L15,-8.5 L15,8.5 L0,17 L-15,8.5 L-15,-8.5 Z', fill: '#12160c', stroke: ccol, 'stroke-width': 2.4 }));
+				gc.appendChild(s('path', { d: 'M0,-17 L15,-8.5 L15,8.5 L0,17 L-15,8.5 L-15,-8.5 Z', fill: '#111820', stroke: ccol, 'stroke-width': 2.4 }));
 				gc.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 850, fill: ccol, 'font-family': FONT }, cs.estimated ? 'CS?' : 'CS'));
 				gObj.appendChild(gc); track(SC.obj, gc, cx0, cy0);
 			});
@@ -559,8 +570,8 @@
 				var scol = i ? '#ff6b4a' : '#4fc3f7';
 				var gs = s('g', { 'class': 'mk mk-spawn', 'data-tip': 'Team spawn \u00b7 official tac map' });
 				gs.appendChild(s('rect', { x: -24, y: -24, width: 48, height: 48, rx: 14, fill: scol, opacity: 0.22, 'class': 'mk-halo' }));
-				gs.appendChild(s('rect', { x: -17, y: -17, width: 34, height: 34, rx: 10, fill: scol, stroke: 'rgba(0,0,0,0.65)', 'stroke-width': 2 }));
-				gs.appendChild(s('text', { y: 5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, fill: '#0b0d0a', 'font-family': FONT }, 'SP'));
+				gs.appendChild(s('rect', { x: -17, y: -17, width: 34, height: 34, rx: 10, fill: scol, stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 2 }));
+				gs.appendChild(s('text', { y: 5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, fill: '#0d1319', 'font-family': FONT }, 'SP'));
 				gObj.appendChild(gs); track(SC.obj, gs, sp.x * 1000, sp.y * 1000);
 			});
 		}
@@ -576,13 +587,13 @@
 			var x1 = a.x * 1000, y1 = a.y * 1000, x2 = b.x * 1000, y2 = b.y * 1000;
 			var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
 			var cx = (x1 + x2) / 2 - dy / len * len * 0.13, cy = (y1 + y2) / 2 + dx / len * len * 0.13;
-			var col = last ? 'rgba(216,169,75,0.38)' : 'rgba(240,198,107,0.9)';
-			gRot.appendChild(s('path', { d: 'M' + r2(x1) + ',' + r2(y1) + ' Q' + r2(cx) + ',' + r2(cy) + ' ' + r2(x2) + ',' + r2(y2), fill: 'none', stroke: 'rgba(0,0,0,0.5)', 'stroke-width': 5, 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round' }));
+			var col = last ? 'rgba(255, 200, 87,0.38)' : 'rgba(255, 200, 87,0.9)';
+			gRot.appendChild(s('path', { d: 'M' + r2(x1) + ',' + r2(y1) + ' Q' + r2(cx) + ',' + r2(cy) + ' ' + r2(x2) + ',' + r2(y2), fill: 'none', stroke: 'rgba(0, 0, 0,0.5)', 'stroke-width': 5, 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round' }));
 			gRot.appendChild(s('path', { d: 'M' + r2(x1) + ',' + r2(y1) + ' Q' + r2(cx) + ',' + r2(cy) + ' ' + r2(x2) + ',' + r2(y2), fill: 'none', stroke: col, 'stroke-width': 2.4, 'stroke-dasharray': '8 7', 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', 'class': 'rot-dash' }));
 			var t = 0.55, it = 1 - t;
 			var px = it * it * x1 + 2 * it * t * cx + t * t * x2, py = it * it * y1 + 2 * it * t * cy + t * t * y2;
 			var tx = 2 * it * (cx - x1) + 2 * t * (x2 - cx), ty = 2 * it * (cy - y1) + 2 * t * (y2 - cy);
-			var ar = s('path', { d: 'M7,0 L-6,-6.5 L-3,0 L-6,6.5 Z', fill: last ? 'rgba(216,169,75,0.5)' : '#f0c66b', stroke: 'rgba(0,0,0,0.65)', 'stroke-width': 1.2 });
+			var ar = s('path', { d: 'M7,0 L-6,-6.5 L-3,0 L-6,6.5 Z', fill: last ? 'rgba(255, 200, 87,0.5)' : '#ffc857', stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 1.2 });
 			gRot.appendChild(ar); track(SC.rot, ar, px, py, Math.atan2(ty, tx) * 180 / Math.PI);
 		}
 	}
@@ -603,38 +614,38 @@
 			var col = it.t === 'enemy' ? '#ff5a5a' : ((ROLE[it.r] || ROLE.team).color);
 			var d = smoothPath(pts);
 			var g = s('g', { 'class': 'it it-' + it.t, 'data-idx': ia });
-			g.appendChild(s('path', { d: d, fill: 'none', stroke: 'rgba(0,0,0,0.6)', 'stroke-width': 7.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+			g.appendChild(s('path', { d: d, fill: 'none', stroke: 'rgba(0, 0, 0,0.6)', 'stroke-width': 7.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
 			g.appendChild(s('path', { d: d, fill: 'none', stroke: col, 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': it.t === 'enemy' ? '10 8' : (it.ghost ? '3 8' : null), 'vector-effect': 'non-scaling-stroke' }));
 			if (it.ghost) g.setAttribute('opacity', '0.7');
-			if (ia !== null) g.appendChild(s('path', { d: d, fill: 'none', stroke: 'rgba(0,0,0,0)', 'stroke-width': 20, 'vector-effect': 'non-scaling-stroke', 'class': 'hit' }));
+			if (ia !== null) g.appendChild(s('path', { d: d, fill: 'none', stroke: 'rgba(0, 0, 0,0)', 'stroke-width': 20, 'vector-effect': 'non-scaling-stroke', 'class': 'hit' }));
 			parent.appendChild(g);
 			var n = pts.length, b = pts[n - 1], a = pts[n - 2];
 			for (var j = n - 2; j >= 0; j--) { if (Math.hypot(b[0] - pts[j][0], b[1] - pts[j][1]) > 3) { a = pts[j]; break; } }
-			var head = s('path', { d: 'M10,0 L-6,-7.5 L-2.5,0 L-6,7.5 Z', fill: col, stroke: 'rgba(0,0,0,0.65)', 'stroke-width': 1.3, 'data-idx': ia, opacity: it.ghost ? 0.7 : null });
+			var head = s('path', { d: 'M10,0 L-6,-7.5 L-2.5,0 L-6,7.5 Z', fill: col, stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 1.3, 'data-idx': ia, opacity: it.ghost ? 0.7 : null });
 			parent.appendChild(head); track(list, head, b[0], b[1], Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI);
 			return;
 		}
 		var x = it.x * 1000, y = it.y * 1000, g2;
 		if (it.t === 'strong') {
 			g2 = s('g', { 'class': 'it it-strong', 'data-idx': ia, 'data-tip': it.s ? 'Strong point \u00b7 ' + it.s : 'Strong point' });
-			g2.appendChild(s('path', { d: 'M0,-15 L12,-10 L12,0 C12,8 6.5,13 0,16 C-6.5,13 -12,8 -12,0 L-12,-10 Z', fill: '#d8a94b', stroke: '#1b1608', 'stroke-width': 2 }));
+			g2.appendChild(s('path', { d: 'M0,-15 L12,-10 L12,0 C12,8 6.5,13 0,16 C-6.5,13 -12,8 -12,0 L-12,-10 Z', fill: '#ffc857', stroke: '#1b1608', 'stroke-width': 2 }));
 			g2.appendChild(s('path', { d: 'M0,-7 L2.4,-2 L7.6,-1.6 L3.6,1.8 L4.8,7 L0,4.2 L-4.8,7 L-3.6,1.8 L-7.6,-1.6 L-2.4,-2 Z', fill: '#1b1608' }));
 		} else if (it.t === 'icon') {
 			var c = ICONS[it.i] || ICONS.ar;
 			g2 = s('g', { 'class': 'it it-icon', 'data-idx': ia, 'data-tip': c.name });
-			if (it.ghost) g2.appendChild(s('circle', { r: 20, fill: 'rgba(0,0,0,0.35)', stroke: c.color, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }));
-			g2.appendChild(s('circle', { r: 14, fill: c.color, stroke: 'rgba(0,0,0,0.7)', 'stroke-width': 2 }));
+			if (it.ghost) g2.appendChild(s('circle', { r: 20, fill: 'rgba(0, 0, 0,0.35)', stroke: c.color, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }));
+			g2.appendChild(s('circle', { r: 14, fill: c.color, stroke: 'rgba(0, 0, 0,0.7)', 'stroke-width': 2 }));
 			g2.appendChild(s('text', { y: c.label.length > 2 ? 3.6 : 4.4, 'text-anchor': 'middle', 'font-size': c.label.length > 2 ? 9.5 : 12, 'font-weight': 850, fill: c.ink, 'font-family': FONT }, c.label));
 		} else if (it.t === 'text') {
 			var txt = String(it.s || '');
 			var w = Math.min(260, txt.length * 6.7 + 18);
 			g2 = s('g', { 'class': 'it it-text', 'data-idx': ia });
-			g2.appendChild(s('rect', { x: -w / 2, y: -12, width: w, height: 24, rx: 12, fill: 'rgba(10,12,9,0.88)', stroke: 'rgba(240,198,107,0.6)', 'stroke-width': 1.2 }));
-			g2.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 650, fill: '#f3f1e6', 'font-family': FONT }, txt));
+			g2.appendChild(s('rect', { x: -w / 2, y: -12, width: w, height: 24, rx: 12, fill: 'rgba(13, 18, 24,0.88)', stroke: 'rgba(255, 200, 87,0.6)', 'stroke-width': 1.2 }));
+			g2.appendChild(s('text', { y: 4.2, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 650, fill: '#e5ecf4', 'font-family': FONT }, txt));
 		} else if (it.t === 'note') {
 			g2 = s('g', { 'class': 'it it-note', 'data-idx': ia, 'data-tip': 'Coach: ' + (it.s || '') });
-			g2.appendChild(s('path', { d: 'M-13,-13 H13 V7 H-2 L-9,14 V7 H-13 Z', fill: '#a3b37c', stroke: '#13170c', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-			g2.appendChild(s('text', { y: 1.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, fill: '#13170c', 'font-family': FONT }, 'i'));
+			g2.appendChild(s('path', { d: 'M-13,-13 H13 V7 H-2 L-9,14 V7 H-13 Z', fill: '#7b97b4', stroke: '#121921', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+			g2.appendChild(s('text', { y: 1.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, fill: '#121921', 'font-family': FONT }, 'i'));
 		} else {
 			return;
 		}
@@ -657,7 +668,7 @@
 	}
 	function spawnMark(x, y, col, label, tipText, which) {
 		var g = s('g', { 'class': 'mk mk-sp', 'data-tip': tipText, 'data-sp': which || null });
-		g.appendChild(s('rect', { x: -21, y: -11, width: 42, height: 22, rx: 7, fill: '#10140c', stroke: col, 'stroke-width': 2 }));
+		g.appendChild(s('rect', { x: -21, y: -11, width: 42, height: 22, rx: 7, fill: '#11171f', stroke: col, 'stroke-width': 2 }));
 		g.appendChild(s('text', { y: 3.8, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 850, 'letter-spacing': 0.3, fill: col, 'font-family': FONT }, label));
 		gSpawn.appendChild(g); track(SC.spawn, g, x * 1000, y * 1000);
 	}
@@ -691,8 +702,8 @@
 			if (det && !S.layers.detail && !edit) return;
 			var txt = String(c.s || '').toUpperCase(), fs = det ? 8.4 : 10.4, hh = det ? 15 : 20, w = Math.min(240, txt.length * (det ? 5.4 : 6.6) + (det ? 11 : 16)), team = c.k === 'team';
 			var g = s('g', { 'class': 'co' + (team ? ' co-team' : '') + (det ? ' co-detail' : '') + (edit ? ' is-edit' : ''), 'data-co': edit ? i : null });
-			g.appendChild(s('rect', { x: -w / 2, y: -hh / 2, width: w, height: hh, rx: det ? 4.5 : 6, fill: det ? 'rgba(8,10,7,0.66)' : 'rgba(8,10,7,0.82)', stroke: team ? 'rgba(240,198,107,0.8)' : (det ? 'rgba(163,179,124,0.42)' : 'rgba(233,236,223,0.3)'), 'stroke-width': det ? 0.9 : 1.1, 'stroke-dasharray': edit ? '3 2' : null }));
-			g.appendChild(s('text', { y: det ? 3 : 3.7, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': det ? 700 : 750, 'letter-spacing': 0.5, fill: team ? '#f0c66b' : (det ? '#cdd6b4' : '#e9ecdf'), 'font-family': FONT }, txt));
+			g.appendChild(s('rect', { x: -w / 2, y: -hh / 2, width: w, height: hh, rx: det ? 4.5 : 6, fill: det ? 'rgba(11, 16, 21,0.66)' : 'rgba(11, 16, 21,0.82)', stroke: team ? 'rgba(255, 200, 87,0.8)' : (det ? 'rgba(123, 151, 180,0.42)' : 'rgba(220, 229, 239,0.3)'), 'stroke-width': det ? 0.9 : 1.1, 'stroke-dasharray': edit ? '3 2' : null }));
+			g.appendChild(s('text', { y: det ? 3 : 3.7, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': det ? 700 : 750, 'letter-spacing': 0.5, fill: team ? '#ffc857' : (det ? '#b5c4d5' : '#dce5ef'), 'font-family': FONT }, txt));
 			gCall.appendChild(g);
 			var o = track(SC.call, g, c.x * 1000, c.y * 1000);
 			o.w = w; o.h = hh; o.kind = det ? 'detail' : (c.k === 'hill' ? 'hill' : 'main');
@@ -1604,9 +1615,9 @@
 				var label = 'MW4 HUB \u00b7 ' + MAP.name + ' \u00b7 ' + modeName() + (stepObj() ? ' \u00b7 ' + stepObj().label : '');
 				ctx.font = '700 30px ' + FONT;
 				var w = ctx.measureText(label).width + 36;
-				ctx.fillStyle = 'rgba(7,9,10,0.78)';
+				ctx.fillStyle = 'rgba(14, 19, 26,0.78)';
 				ctx.fillRect(24, size - 76, w, 52);
-				ctx.fillStyle = '#f0c66b';
+				ctx.fillStyle = '#ffc857';
 				ctx.fillText(label, 42, size - 40);
 				cv.toBlob(function (blob) {
 					if (!blob) { toast('Export failed'); return; }

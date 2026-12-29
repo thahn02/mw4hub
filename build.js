@@ -34,10 +34,10 @@ const weaponList = read('weapons.json');
 const gunImages = read('gun-images.json');
 const presets = read('presets.json');
 
-// Freshness. Anything not re-checked within these many days is left off the site, so a stale build can never be
-// shown as current. TODAY can be pinned (TODAY=2026-11-17 node build.js) for a repeatable build.
+// Freshness. The owner refreshes by hand (2026-12-29). Lists always show with the date they were checked; past these
+// many days the page adds a note that they may be out of date. TODAY can be pinned (TODAY=2026-11-17 node build.js) for a repeatable build.
 const TODAY = process.env.TODAY || new Date().toISOString().slice(0, 10);
-const MAX_AGE = { classes: 14, warzone: 3 };
+const MAX_AGE = { classes: 14, warzone: 7 };
 const ageDays = (iso) => (iso ? Math.floor((Date.parse(TODAY) - Date.parse(iso)) / 86400000) : 9999);
 const pages = read('pages.json');
 const changelog = read('changelog.json');
@@ -70,8 +70,9 @@ function copyDir(from, to) {
 }
 const jsonForScript = (o) => JSON.stringify(o).replace(/</g, '\\u003C').replace(/>/g, '\\u003E').replace(/&/g, '\\u0026');
 
-const NAV = [['maps', 'Maps'], ['match', 'Match Night'], ['bomb-sites', 'Bomb Sites'], ['ranked-loadouts', 'Loadouts'], ['warzone', 'Warzone'], ['roles', 'Roles']];
-const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#d8a94b" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#d8a94b" stroke="none"/></svg>';
+const NAV = [['maps', 'Maps'], ['match', 'Match Night'], ['ranked-loadouts', 'Loadouts'], ['bomb-sites', 'Bomb Sites'], ['roles', 'Roles'], ['squad', 'Squad'], ['log', 'Match Log'], ['my-plans', 'My Plans'], ['warzone', 'Warzone']];
+const TABS = [['maps', 'Maps', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>'], ['match', 'Match', '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>'], ['ranked-loadouts', 'Loadouts', '<path d="M3 9h18v4h-8l-2 5H7l1-5H3z"/>'], ['log', 'Log', '<path d="M5 20v-9M12 20V4M19 20v-6"/>']];
+const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
 const ICO = {
 	map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
 	gun: '<path d="M3 10h14l2-2h2v4h-3l-1 2h-4l-1 4H8l1-4H5l-2-2z"/>',
@@ -96,21 +97,21 @@ function layout(o) {
 	}).join('');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
-		'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#07090a">\n<meta name="color-scheme" content="dark">\n' +
+		'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0e131a">\n<meta name="color-scheme" content="dark">\n' +
 		'<link rel="manifest" href="' + r + 'manifest.webmanifest">\n<link rel="apple-touch-icon" href="' + r + 'images/icons/apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="MW4 Hub">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n' +
 		"<script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>\n" +
 		'<title>' + esc(o.title) + '</title>\n' + (o.description ? '<meta name="description" content="' + esc(o.description) + '">\n' : '') +
-		'<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#12160c"/>' + LOGO.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace('<circle cx="12" cy="12" r="7.5"/>', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#d8a94b" stroke-width="2"/>').replace('<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>', '<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="#d8a94b" stroke-width="2" stroke-linecap="round"/>') + '</svg>') + '">\n' +
-		css.map((f) => '<link rel="stylesheet" href="' + r + 'assets/' + f + '?v=' + assetVer(f) + '">').join('\n') + '\n</head>\n' +
+		'<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#111820"/>' + LOGO.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace('<circle cx="12" cy="12" r="7.5"/>', '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#ffc857" stroke-width="2"/>').replace('<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>', '<path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="#ffc857" stroke-width="2" stroke-linecap="round"/>') + '</svg>') + '">\n' +
+		['saira-latin-400-normal', 'saira-semi-condensed-latin-700-normal'].map((f) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + r + 'assets/fonts/' + f + '.woff2">').join('\n') + '\n' + css.map((f) => '<link rel="stylesheet" href="' + r + 'assets/' + f + '?v=' + assetVer(f) + '">').join('\n') + '\n</head>\n' +
 		'<body class="' + esc(o.bodyClass || '') + '">\n<a class="skip-link" href="#main">Skip to content</a>\n' +
 		'<header class="site-header" id="top">\n\t<div class="header-inner">\n\t\t<a class="brand" href="' + url('') + '" aria-label="MW4 Hub home">' + brand + '</a>\n' +
 		'\t\t<nav class="main-nav" aria-label="Primary"><ul>' + nav(true) + '</ul></nav>\n' +
-		'\t\t<div class="header-actions"><a class="btn btn-ghost btn-sm" href="' + url('my-plans') + '">My Plans</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu"><span></span><span></span></button></div>\n\t</div>\n' +
-		'\t<div class="mobile-nav" id="mobile-nav" hidden><ul>' + nav(false) + '<li><a href="' + url('squad') + '">Squad</a></li><li><a href="' + url('log') + '">Match Log</a></li><li><a href="' + url('my-plans') + '">My Plans</a></li></ul></div>\n</header>\n' +
+		'\t\t<nav class="rail-maps" aria-label="Ranked maps"><p>Ranked maps</p>' + maps.map((m) => '<a href="' + r + 'maps/' + m.slug + '/"' + (o.map === m.slug ? ' class="is-active" aria-current="page"' : '') + '><img src="' + r + 'images/thumbs/' + m.slug + '.webp" alt="" width="48" height="27" loading="lazy" decoding="async">' + esc(m.name) + '</a>').join('') + '</nav>\n' +
+		'\t\t<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu"><span></span><span></span></button>\n\t</div>\n' +
+		'\t<div class="mobile-nav" id="mobile-nav" hidden><ul>' + nav(false) + '</ul></div>\n</header>\n' +
+		'<nav class="tabbar" aria-label="Main sections">' + TABS.map(([slug, label, p]) => '<a href="' + url(slug) + '"' + (o.active === slug ? ' class="is-active" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' + label + '</a>').join('') + '</nav>\n' +
 		'<main id="main" class="site-main">\n' + o.content + '\n</main>\n' +
-		'<footer class="site-footer">\n\t<div class="container footer-inner">\n\t\t<div class="footer-brand"><a class="brand" href="' + url('') + '">' + brand + '</a><p>Ranked game plans, pro loadouts and interactive maps for Modern Warfare 4. Built for 4v4.</p></div>\n' +
-		'\t\t<nav class="footer-links" aria-label="Footer">' + NAV.map(([slug, label]) => '<a href="' + url(slug) + '">' + esc(label) + '</a>').join('') + '<a href="' + url('squad') + '">Squad</a><a href="' + url('log') + '">Match Log</a><a href="' + url('my-plans') + '">My Plans</a><a href="' + url('credits') + '">Sources &amp; Credits</a></nav>\n' +
-		'\t\t<p class="disclaimer">MW4 Hub is an independent fan site. It is not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc. Map imagery and game data belong to their respective owners; see Sources &amp; Credits.</p>\n\t</div>\n</footer>\n' +
+		'<footer class="site-footer"><div class="container"><p><a href="' + url('credits') + '">Sources &amp; Credits</a></p><p class="disclaimer">MW4 Hub is an independent fan site. It is not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc. Map imagery and game data belong to their respective owners.</p></div></footer>\n' +
 		'<script>var MW4HUB = {"rest":"","nonce":""};</script>\n' +
 		'<script src="' + r + 'assets/hub.js?v=' + assetVer('hub.js') + '" defer></script>\n' +
 		'<script src="' + r + 'assets/theme.js?v=' + assetVer('theme.js') + '" defer></script>\n' +
@@ -119,9 +120,8 @@ function layout(o) {
 }
 function pageHero(p) {
 	return '<section class="page-hero">\n\t<div class="container">\n' +
-		(p.eyebrow ? '\t\t<span class="eyebrow reveal">' + esc(p.eyebrow) + '</span>\n' : '') +
-		'\t\t<h1 class="reveal d1">' + esc(p.title) + '</h1>\n' +
-		(p.lead ? '\t\t<p class="lead reveal d2">' + esc(p.lead) + '</p>\n' : '') + '\t</div>\n</section>\n';
+		'\t\t<h1>' + esc(p.title) + '</h1>\n' +
+		(p.lead ? '\t\t<p class="lead">' + esc(p.lead) + '</p>\n' : '') + '\t</div>\n</section>\n';
 }
 function standardPage(slug, body, extra) {
 	const p = pages[slug];
@@ -193,14 +193,14 @@ function kitLegality(kit) {
 	if (sec) { const g = gunLegality(sec, 'Pistol'); out.cdl.push.apply(out.cdl, g.cdl); out.cmg.push.apply(out.cmg, g.cmg); }
 	return out;
 }
-// Only current, legal classes are published. A class that breaks either rule set stops the build, so the daily
+// Only current, legal classes are published. A class that breaks either rule set stops the build, so a
 // refresh cannot put an illegal class on the site by accident.
 const classProblems = [];
 const liveBuilds = classData.builds.filter((bd) => {
 	const lg = buildLegality(bd);
 	bd.legal = lg;
 	if (lg.cdl.length || lg.cmg.length) classProblems.push(bd.id + ': ' + lg.cdl.map((x) => 'Ranked: ' + x).concat(lg.cmg.map((x) => 'CMG: ' + x)).join('; '));
-	if (ageDays(bd.verified) > MAX_AGE.classes) { console.log('  hidden as stale (' + ageDays(bd.verified) + ' days): class ' + bd.id); return false; }
+	if (ageDays(bd.verified) > MAX_AGE.classes) console.log('  old (' + ageDays(bd.verified) + ' days): class ' + bd.id);
 	return true;
 });
 const kitLegal = kitLegality(classData.kit);
@@ -213,7 +213,7 @@ for (const rk of Object.keys(classData.roles)) {
 if (classProblems.length) { console.error('Classes that break the rules in data/rules.json (fix or remove them in data/classes.json):\n  ' + classProblems.join('\n  ')); process.exit(1); }
 const liveWarzone = loadouts.filter((d) => {
 	if (d.game !== 'warzone') return false;
-	if (ageDays(d.verified) > MAX_AGE.warzone) { console.log('  hidden as stale (' + ageDays(d.verified) + ' days): warzone ' + d.weapon); return false; }
+	if (ageDays(d.verified) > MAX_AGE.warzone) console.log('  old (' + ageDays(d.verified) + ' days): warzone ' + d.weapon);
 	return true;
 });
 
@@ -375,13 +375,13 @@ function rankedLoadouts() {
 	const lastChange = (rules.cmg.changes[0] || {}).date;
 	let h = '<div class="lo-app cls-app" data-lo-app data-checked="' + esc(classData.updated) + '" data-max-age="' + MAX_AGE.classes + '">';
 	h += '<div class="lo-toolbar"><div class="seg" role="tablist" data-seg>' +
-		(presets.active ? '<button type="button" role="tab" data-tab="presets" class="is-on" aria-selected="true">Preseason classes</button>' : '') +
-		'<button type="button" role="tab" data-tab="loadouts"' + (presets.active ? ' aria-selected="false"' : ' class="is-on" aria-selected="true"') + '>' + (presets.active ? 'CMG &amp; custom' : 'Loadouts') + ' <span>' + liveBuilds.length + '</span></button>' +
-		'<button type="button" role="tab" data-tab="rules" aria-selected="false">Rules &amp; bans</button></div>' +
+		(presets.active ? '<button type="button" role="tab" data-tab="presets" class="is-on" aria-selected="true">Preseason<span class="tx"> classes</span></button>' : '') +
+		'<button type="button" role="tab" data-tab="loadouts"' + (presets.active ? ' aria-selected="false"' : ' class="is-on" aria-selected="true"') + '>' + (presets.active ? 'CMG &amp; custom' : 'Loadouts') + ' <span class="n">' + liveBuilds.length + '</span></button>' +
+		'<button type="button" role="tab" data-tab="rules" aria-selected="false">Rules<span class="tx"> &amp; bans</span></button></div>' +
 		'<span class="ld-checked">Checked <b data-ago="' + esc(classData.updated) + '">' + esc(fmtDate(classData.updated)) + '</b></span></div>';
 	if (presets.active) h += '<section data-panel="presets">' + presetScreen() + '</section>';
 	h += '<section data-panel="loadouts"' + (presets.active ? ' hidden' : '') + '>' + (presets.active ? '<p class="lo-note">For CMG Arena and custom matches, where you can build your own class. These cannot be used in Ranked Preseason.</p>' : '') + loadoutScreen() +
-		'<div class="cls-status card"><div><span class="eyebrow">What changed</span><p>' + esc(classData.summary) + '</p><p class="muted">Every class is checked against both rule sets when the site is built, and a build nobody has been seen using for ' + MAX_AGE.classes + ' days drops off the page.</p></div>' +
+		'<div class="cls-status card"><div><span class="eyebrow">What changed</span><p>' + esc(classData.summary) + '</p><p class="muted">Every class is checked against both rule sets when the site is built.</p></div>' +
 		'<div class="cls-status-rules"><span class="chip chip-sage">' + esc(rules.cdl.title) + '</span><span class="chip chip-sage">' + esc(rules.cmg.title) + (lastChange ? ' · changed ' + esc(fmtDate(lastChange)) : '') + '</span><span class="chip">Rules read ' + esc(fmtDate(rules.checked)) + '</span></div></div></section>';
 	h += '<section data-panel="rules" hidden><p class="lo-note">The two rule sets every class is checked against. Rules were last read on ' + esc(fmtDate(rules.checked)) + '.</p>' + rulesPanel() + '</section>';
 	return h + '</div>';
@@ -443,8 +443,8 @@ function warzone(r) {
 		'<div class="lo-toolbar"><div class="seg" role="tablist" data-seg><button type="button" role="tab" data-tab="meta" class="is-on" aria-selected="true">Meta loadouts <span>' + wz.length + '</span></button><button type="button" role="tab" data-tab="maps" aria-selected="false">Newest maps <span>' + wzmaps.length + '</span></button></div>' +
 		'<span class="ld-checked">Checked <b data-ago="' + esc(wzChecked) + '">' + esc(fmtDate(wzChecked)) + '</b></span></div><section data-panel="meta">';
 	if (long && close) h += '<div class="wz-pair card"><span class="eyebrow">Meta pairing</span><div class="wz-pair-row"><div><b>' + esc(long.weapon) + '</b><span class="muted">Long range primary</span></div><span class="wz-plus">+</span><div><b>' + esc(close.weapon) + '</b><span class="muted">Close range secondary</span></div></div></div>';
-	h += wz.length ? warzoneScreen(wz) : '<p class="lo-empty muted">No Warzone builds have been re-checked in the last ' + MAX_AGE.warzone + ' days, so none are shown. They return after the next refresh.</p>';
-	h += '<p class="lo-note wz-note">Tiers combine today’s rankings from wzstats.gg and warzoneloadout.games: weapons rated highly on both rank highest, and each weapon shows its tier on each site. Where the two sites build a gun differently you get both builds. Anything not re-checked for ' + MAX_AGE.warzone + ' days is taken off the page.</p>';
+	h += wz.length ? warzoneScreen(wz) : '<p class="lo-empty muted">No Warzone builds have been re-checked in the last ' + MAX_AGE.warzone + ' days, so none are shown.</p>';
+	h += '<p class="lo-note wz-note">Tiers combine the rankings from wzstats.gg and warzoneloadout.games: weapons rated highly on both rank highest, and each weapon shows its tier on each site. Where the two sites build a gun differently you get both builds.</p>';
 	h += '</section><section data-panel="maps" hidden><div class="grid grid-3 wz-maps">';
 	for (const m of wzmaps) {
 		h += '<article class="card wz-map"><div class="wz-thumb">' + (m.image ? '<img src="' + r + esc(m.image) + '" alt="' + esc(m.name + ' map') + '" loading="lazy" decoding="async">' : '<div class="wz-thumb-empty">' + esc(m.name) + '</div>');
@@ -511,6 +511,7 @@ function rolesGuide() {
 	h += sec('summary', 'The short version', 'Two pairs, four starting jobs', b);
 
 	// The four roles
+	const tabset = (items, body) => '<div class="tabset" data-tabset><div class="seg" role="tablist">' + items.map(([id, label], i) => '<button type="button" role="tab" data-open="' + id + '" class="' + (i ? '' : 'is-on') + '" aria-selected="' + (i ? 'false' : 'true') + '">' + esc(label) + '</button>').join('') + '</div>' + body + '</div>';
 	b = '';
 	for (const r of roleData.roles) {
 		const d = g.roles[r.key], players = roster[r.group] || [];
@@ -528,10 +529,11 @@ function rolesGuide() {
 			(players.length ? '<div class="role-pros"><span>' + esc(team + ' ' + (r.group === 'ar' ? 'AR' : 'SMG') + ' players') + '</span><b>' + esc(players.join(' \u00b7 ')) + '</b></div>' : '') +
 			refs(d.src) + '</article>';
 	}
-	h += sec('the-roles', 'Role by role', 'The four roles in depth', b);
+	h += sec('the-roles', 'Role by role', 'The four roles in depth', tabset(roleData.roles.map((r) => ['role-' + r.key, r.name]), b));
 
 	// Jobs by mode
-	b = '<p class="muted rg-intro">A role is who you are on the team. A job is what needs doing right now. Each mode has its own set of jobs, and this is who usually starts on each.</p>';
+	const intro = '<p class="muted rg-intro">A role is who you are on the team. A job is what needs doing right now. Each mode has its own set of jobs, and this is who usually starts on each.</p>';
+	b = '';
 	for (const m of g.modes) {
 		const habits = m.habits || roleData.coaching[m.key] || [];
 		b += '<article class="card card-pad rg-mode reveal" id="mode-' + m.key + '"><h3>' + esc(m.name) + '</h3><p class="muted">' + esc(m.rules) + '</p>' +
@@ -540,7 +542,7 @@ function rolesGuide() {
 			'<div class="rg-cols rg-cols-2"><section><h4>Keep in mind</h4>' + list(m.notes) + '</section>' +
 			(habits.length ? '<section><h4>Team habits</h4>' + list(habits) + '</section>' : '') + '</div>' + refs(m.src) + '</article>';
 	}
-	h += sec('by-mode', 'Mode by mode', 'Jobs by mode', b);
+	h += sec('by-mode', 'Mode by mode', 'Jobs by mode', intro + tabset(g.modes.map((m) => ['mode-' + m.key, m.name]), b));
 
 	// Shifts
 	b = '<div class="card card-pad rg-shifts reveal">' + g.shifts.map((x) => '<div class="rg-shift"><b>' + esc(x.when) + '</b><p>' + esc(x.then) + '</p></div>').join('') + '</div>';
@@ -559,8 +561,8 @@ function rolesGuide() {
 	h += sec('mistakes', 'What loses games', 'Team mistakes', b);
 
 	// Sources
-	b = '<div class="card card-pad rg-sources reveal"><ol>' + g.sources.map((x) => '<li id="src-' + x.n + '" value="' + x.n + '"><span class="chip">' + esc(x.kind) + '</span> <a href="' + esc(x.url) + '" target="_blank" rel="noopener nofollow">' + esc(x.title) + '</a> <span class="muted">' + esc(x.by) + '</span><p class="muted">' + esc(x.used) + '</p></li>').join('') + '</ol>' +
-		'<h4>What this guide could not check</h4>' + list(g.limits) + '<p class="muted">Last reviewed ' + esc(g.updated) + '.</p></div>';
+	b = '<details class="card card-pad rg-sources"><summary>Show all ' + g.sources.length + ' sources</summary><ol>' + g.sources.map((x) => '<li id="src-' + x.n + '" value="' + x.n + '"><span class="chip">' + esc(x.kind) + '</span> <a href="' + esc(x.url) + '" target="_blank" rel="noopener nofollow">' + esc(x.title) + '</a> <span class="muted">' + esc(x.by) + '</span><p class="muted">' + esc(x.used) + '</p></li>').join('') + '</ol>' +
+		'<h4>What this guide could not check</h4>' + list(g.limits) + '<p class="muted">Last reviewed ' + esc(g.updated) + '.</p></details>';
 	h += sec('sources', 'Where this comes from', 'Sources', b);
 	return h + '</div>';
 }
@@ -568,8 +570,8 @@ function credits() {
 	const rows = [
 		['GamesAtlas', 'https://www.gamesatlas.com/cod-modern-warfare-4/maps/', 'Map list, minimap layouts and cover images, hardpoint names and rotation order, Warzone map info.'],
 		['Breaking Point', 'https://breakingpoint.gg/posts/modern-warfare-4-search-destroy-bombsites', 'Search & Destroy bomb-site layouts, hardpoint rotation graphics and the OpTic Texas roster.'],
-		['warzoneloadout.games', 'https://warzoneloadout.games/', 'Warzone tier rankings and attachment builds, re-read daily.'],
-		['wzstats.gg', 'https://wzstats.gg/', 'Warzone meta tier list and builds used in our combined Warzone rankings, re-read daily.'],
+		['warzoneloadout.games', 'https://warzoneloadout.games/', 'Warzone tier rankings and attachment builds.'],
+		['wzstats.gg', 'https://wzstats.gg/', 'Warzone meta tier list and builds used in our combined Warzone rankings.'],
 		['Call of Duty League', 'https://callofdutyleague.com/en-us/competitive-settings', 'CDL 2027 Competitive Maps & Modes: the Hardpoint, Search & Destroy and Hijack map pool used for the Ranked maps shown here.'],
 		['Call of Duty (Activision)', 'https://www.callofduty.com/blog/2026/10/call-of-duty-modern-warfare-4-ready-for-launch-maps-modes', 'Official launch map and mode announcement, and the tac maps used for team spawn positions, area names and Domination flags in the planner.'],
 		['Call of Duty League: Competitive Settings', 'https://callofdutyleague.com/en-us/competitive-settings', 'The restricted weapons, attachments, perks and equipment every Ranked class is checked against.'],
@@ -592,13 +594,13 @@ function myPlans() {
 		'<section class="plans-list"><h3>My plans <span class="muted" data-plan-count>0</span></h3><div class="plans-rows" data-plan-rows><p class="muted">Nothing saved yet. Open a map and draw your plan; it is saved here as you go.</p></div></section>' +
 		'</div>\n<script type="application/json" id="mw4-maps">' + jsonForScript(maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes }))) + '</script>';
 }
-// ---------- what changed (data/changelog.json; the daily refresh adds an entry per run) ----------
+// ---------- what changed (data/changelog.json; each refresh adds an entry) ----------
 function whatChanged() {
 	const entries = (changelog.entries || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
 	if (!entries.length) return '';
-	return '<div class="chg card" data-refresh="' + esc(entries[0].date) + '" data-max-age="2"><div class="chg-head"><div><span class="eyebrow">What changed</span><h2>Checked <span data-ago="' + esc(entries[0].date) + '">' + esc(fmtDate(entries[0].date)) + '</span></h2></div>' +
-		'<p class="muted">Loadouts and rules are re-read every morning. Anything that moved shows up here.</p></div><ol class="chg-list">' +
-		entries.map((e) => '<li><time datetime="' + esc(e.date) + '">' + esc(fmtDate(e.date)) + '</time><ul>' + (e.items || []).map((it) => '<li><span class="chip chg-' + esc(String(it.area || 'site').toLowerCase()) + '">' + esc(it.area || 'Site') + '</span>' + esc(it.text) + '</li>').join('') + '</ul></li>').join('') + '</ol></div>';
+	const row = (e) => '<li><time datetime="' + esc(e.date) + '">' + esc(fmtDate(e.date)) + '</time><ul>' + (e.items || []).map((it) => '<li><span class="chip chg-' + esc(String(it.area || 'site').toLowerCase()) + '">' + esc(it.area || 'Site') + '</span>' + esc(it.text) + '</li>').join('') + '</ul></li>';
+	return '<section class="chg card"><div class="chg-head"><h2>What changed</h2><p class="muted">Last refreshed <span data-ago="' + esc(entries[0].date) + '">' + esc(fmtDate(entries[0].date)) + '</span></p></div><ol class="chg-list">' + row(Object.assign({}, entries[0], { items: entries[0].items.slice(0, 3) })) + '</ol>' +
+		(entries.length > 1 || entries[0].items.length > 3 ? '<details><summary>All changes</summary><ol class="chg-list">' + [Object.assign({}, entries[0], { items: entries[0].items.slice(3) })].concat(entries.slice(1)).filter((e) => e.items.length).map(row).join('') + '</ol></details>' : '') + '</section>';
 }
 // ---------- squad and match night (rendered in the browser by squad.js from this data; player names never leave the device) ----------
 const MODE_NAMES = { hp: 'Hardpoint', snd: 'Search & Destroy', hj: 'Hijack' };
@@ -614,7 +616,8 @@ function teamData() {
 		coaching: roleData.coaching || {},
 		maps: maps.map((m) => {
 			const ex = extras[m.slug] || {}, calls = ex.hillCalls || {};
-			return { slug: m.slug, name: m.name, modes: m.modes, img: (m.image && m.image.file) || '', hills: has(m, 'hp') ? ((m.hp && m.hp.hills) || []).map((h) => ({ n: h.n, name: h.name, call: calls[h.n] || '' })) : [], names: (ex.detail || []).map((d) => d.s).concat(ex.names || []).filter((n, i, arr) => arr.indexOf(n) === i), tips: ex.tips || [], src: ex.source || null };
+			return { area: m.area || [0, 0, 1, 1], // the part of the square picture worth showing
+				 sites: has(m, 'snd') && m.snd ? m.snd.sites : [], bomb: (m.snd && m.snd.bomb) || null, spots: (m.hj && m.hj.spots) || [], comms: (m.hj && m.hj.commStations) || [], slug: m.slug, name: m.name, modes: m.modes, img: smallMap(m), hills: has(m, 'hp') ? ((m.hp && m.hp.hills) || []).map((h) => ({ n: h.n, x: h.x, y: h.y, name: h.name, call: calls[h.n] || '' })) : [], names: (ex.detail || []).map((d) => d.s).concat(ex.names || []).filter((n, i, arr) => arr.indexOf(n) === i), tips: ex.tips || [], src: ex.source || null };
 		}),
 	};
 }
@@ -622,11 +625,10 @@ const teamDataScript = () => '\n<script type="application/json" id="mw4-team-dat
 function squadPage() {
 	return '<div class="sq" data-squad><noscript><p class="muted">Turn on JavaScript to set up your squad.</p></noscript></div>' + teamDataScript();
 }
-function matchPage() {
-	return '<div class="mt" data-match><noscript><p class="muted">Turn on JavaScript to use Match Night.</p></noscript></div>' + teamDataScript();
+function boardMount(kind) {
+	return '<div class="bd" data-board="' + kind + '"><noscript><p class="muted">Turn on JavaScript for the map board, or open <a href="' + (kind === 'home' ? './' : '../') + 'maps/">Maps</a>.</p></noscript></div>';
 }
-// Default callouts for a map: the official tac-map area names, plus the short name players use for
-// each Hardpoint hill (placed just above the hill marker). A team can replace these in the planner.
+function matchPage() { return boardMount('match') + teamDataScript(); }
 function logPage() {
 	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
 }
@@ -642,12 +644,13 @@ function defaultCallouts(m) {
 	(ex.detail || []).forEach((d, i) => out.push({ id: 'd' + i, s: d.s, x: d.x, y: d.y, k: 'detail' }));
 	return out;
 }
+const smallMap = (m) => 'images/maps/' + m.slug + '-map-900.webp';
 function planner(m, r) {
 	const ex = extras[m.slug] || {}, off = m.official || {};
 	const data = {
 		map: {
 			id: m.id || 0, slug: m.slug, name: m.name, url: r + 'maps/' + m.slug + '/', location: m.location || '', size: m.size || '', description: m.description || '',
-			image: m.image ? { url: r + m.image.file, w: m.image.w, h: m.image.h } : null,
+			image: m.image ? { url: r + m.image.file, small: r + smallMap(m), w: m.image.w, h: m.image.h } : null,
 			hp: m.hp || { hills: [] }, snd: m.snd || null, intel: { hp: (m.intel && m.intel.hp) || [], snd: (m.intel && m.intel.snd) || [] }, sources: m.sources || [], ranked: !!m.ranked, modes: m.modes, hj: m.hj ? { spawns: m.hj.spawns, spike: m.hj.spike, spots: m.hj.spots || [], commStations: m.hj.commStations || [] } : null,
 			callouts: defaultCallouts(m), calloutNames: ex.names || [], tips: ex.tips || [], tipSource: ex.source || null,
 			spawns: off.spawns || [], dom: off.dom || [],
@@ -659,7 +662,7 @@ function planner(m, r) {
 		links: { maps: r + 'maps/', myPlans: r + 'my-plans/', bombSites: r + 'bomb-sites/' },
 	};
 	let h = '<div class="mw4-planner" id="mw4-planner"><div class="pl-stage" id="pl-stage" tabindex="0" role="application" aria-label="' + esc(m.name + ' map. Drag to pan, scroll or pinch to zoom.') + '">';
-	if (m.image) h += '<img class="pl-img" id="pl-img" src="' + r + esc(m.image.file) + '" width="' + (+m.image.w) + '" height="' + (+m.image.h) + '" alt="' + esc(m.name + ' minimap') + '" draggable="false" decoding="async" fetchpriority="high">';
+	if (m.image) h += '<img class="pl-img" id="pl-img" src="' + r + esc(smallMap(m)) + '" width="' + (+m.image.w) + '" height="' + (+m.image.h) + '" alt="' + esc(m.name + ' minimap') + '" draggable="false" decoding="async" fetchpriority="high">';
 	h += '<svg class="pl-svg" id="pl-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div class="pl-loading" aria-hidden="true"><span></span></div></div>';
 	h += '<aside class="pl-panel" id="pl-panel" aria-label="Planner"><div class="pl-fallback"><h1>' + esc(m.name) + '</h1><p>' + esc(m.description || '') + '</p><noscript><p>Turn on JavaScript to use the interactive planner.</p></noscript></div></aside></div>';
 	return h + '<script type="application/json" id="mw4-planner-data">' + jsonForScript(data) + '</script>';
@@ -675,37 +678,14 @@ function bombSites(r) {
 		h += '<article class="card bs-card reveal" id="' + esc(m.slug) + '"><div class="bs-map">' + (img ? '<img src="' + r + esc(img) + '" alt="' + esc(m.name + ' minimap with the A and B bomb sites marked') + '" loading="lazy" decoding="async">' : '');
 		for (const st of m.snd.sites) h += pin(st.id === 'A' ? 'bs-a' : 'bs-b', st, esc(st.id), st.id + ' bomb site');
 		if (m.snd.bomb) h += pin('bs-bomb', m.snd.bomb, '', 'Bomb spawn (attackers)' + (m.snd.bomb.approx ? ', approximate' : ''));
-		h += '</div><div class="card-pad"><h3>' + esc(m.name) + '</h3><div class="lo-meta"><span class="chip chip-red">A site</span><span class="chip" style="color:#4fc3f7;border-color:rgba(79,195,247,.3)">B site</span>' + (m.snd.bomb ? '<span class="chip">Bomb spawn' + (m.snd.bomb.approx ? ' (approx.)' : '') + '</span>' : '') + '</div>';
-		h += photos.length
-			? '<div class="bs-photos">' + photos.map((p) => '<a href="' + esc(p.url || r + p.file) + '" target="_blank" rel="noopener"><img src="' + esc(p.url || r + p.file) + '"' + (p.url ? ' referrerpolicy="no-referrer"' : '') + ' alt="' + esc(m.name + ' ' + (p.label || 'bomb site')) + '" loading="lazy" decoding="async">' + (p.label ? '<span>' + esc(p.label) + '</span>' : '') + '</a>').join('') + '</div>' + (photos.some((p) => p.url) ? '<p class="bs-credit muted">Photos: Activision tac map</p>' : '')
-			: '<p class="bs-empty muted">No site photos uploaded yet.</p>';
-		h += '<div class="bs-actions"><a class="btn btn-sm btn-primary" href="' + r + 'maps/' + m.slug + '/?mode=snd">Plan this map</a>' + (src && src.url ? '<a class="lo-src" href="' + esc(src.url) + '" target="_blank" rel="noopener nofollow">Source: ' + esc(src.label || 'link') + '</a>' : '') + '</div></div></article>';
+		h += '</div><div class="card-pad"><h3>' + esc(m.name) + '</h3><div class="lo-meta"><span class="chip chip-red">A site</span><span class="chip" style="color:#4fc3f7;border-color:rgba(79, 195, 247,.3)">B site</span>' + (m.snd.bomb ? '<span class="chip">Bomb spawn' + (m.snd.bomb.approx ? ' (approx.)' : '') + '</span>' : '') + '</div>';
+		if (!photos.length) h += '<p class="bs-empty muted">No site photos yet.</p>';
+		h += '<div class="bs-actions">' + (photos.length ? '<button type="button" class="btn btn-sm" data-photos="' + esc(JSON.stringify(photos.map((p) => ({ u: p.url || r + p.file, l: p.label, x: !!p.url })))) + '" data-title="' + esc(m.name) + '">See A and B photos</button>' : '') + '<a class="btn btn-sm btn-primary" href="' + r + 'maps/' + m.slug + '/?mode=snd">Plan this map</a>' + (src && src.url ? '<a class="lo-src" href="' + esc(src.url) + '" target="_blank" rel="noopener nofollow">Source: ' + esc(src.label || 'link') + '</a>' : '') + '</div></div></article>';
 	}
 	return h + '</div>';
 }
 function home() {
-	const r = './';
-	const hills = maps.reduce((a, m) => a + (has(m, 'hp') ? ((m.hp && m.hp.hills) || []).length : 0), 0);
-	const snd = sndMaps.length;
-	const stats = [[maps.length, 'Ranked maps'], [hills, 'Hardpoints mapped'], [snd, 'S&D bomb-site layouts'], [liveBuilds.length + liveWarzone.reduce((n, d) => n + d.builds.length, 0), 'Current builds']];
-	const feature = (slug, icon, cls, title, text, more) => '<a class="card feature reveal' + cls + '" href="' + r + slug + '/"><span class="ico">' + ico(icon) + '</span><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><span class="more">' + esc(more) + '</span></a>';
-	const head = (eyebrow, h2, slug, btn) => '<div class="section-head reveal"><div><span class="eyebrow">' + esc(eyebrow) + '</span><h2>' + esc(h2) + '</h2></div><a class="btn btn-sm" href="' + r + slug + '/">' + esc(btn) + '</a></div>';
-	return '<section class="hero">\n\t<div class="hero-art" aria-hidden="true"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="sweep"></div><div class="cross"></div><span class="blip" style="left:62%;top:34%"></span><span class="blip b2" style="left:30%;top:58%"></span><span class="blip b3" style="left:70%;top:68%"></span></div>\n' +
-		'\t<div class="container">\n\t\t<span class="eyebrow reveal">Modern Warfare 4 \u00b7 Ranked 4v4</span>\n\t\t<h1 class="reveal d1">Game-plan Ranked <em>like the pros.</em></h1>\n' +
-		'\t\t<p class="lead reveal d2">Interactive maps with every hardpoint and bomb site, a planner for routes and setups, pro-sourced loadouts and the current Warzone meta, all in one place.</p>\n' +
-		'\t\t<div class="hero-actions reveal d3"><a class="btn btn-primary" href="' + r + 'maps/">' + ico('map') + ' Open the map planner</a><a class="btn" href="' + r + 'match/">Match Night</a><a class="btn" href="' + r + 'ranked-loadouts/">' + (presets.active ? 'Preseason classes' : 'Pro loadouts') + '</a></div>\n' +
-		'\t\t<div class="stats reveal">' + stats.map((s) => '<div class="stat"><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>').join('') + '</div>\n\t</div>\n</section>\n\n' +
-		'<section class="section"><div class="container"><div class="grid grid-3">' +
-		feature('maps', 'map', '', 'Interactive maps', 'Zoom into every Ranked Play map. See hardpoint rotations, S&D bomb sites and bomb spawns, then draw routes, strong points and enemy paths for your team of four.', 'Plan a map') +
-		(presets.active ? feature('ranked-loadouts', 'gun', ' d1', 'Preseason classes', 'Ranked Preseason only allows fixed classes. See which one each role should pick in every mode, plus custom classes for CMG.', 'Pick a class') : feature('ranked-loadouts', 'gun', ' d1', 'Ranked loadouts', 'Current competitive classes by gun and by role, with perks and equipment, checked against the Ranked and CMG rules every day.', 'See builds')) +
-		feature('warzone', 'drop', ' d2', 'Warzone', 'A ranked Warzone meta built from multiple trackers, with full builds and the newest 2026 maps.', 'Warzone meta') +
-		'</div></div></section>\n\n' +
-		'<section class="section section-tight"><div class="container"><div data-continue hidden></div>' + whatChanged() + '<p class="install muted" data-install hidden></p></div></section>\n\n' +
-		'<section class="section"><div class="container">' + head('Ranked map pool', 'Pick a map. Build the plan.', 'maps', 'All maps') + mapsGrid(r) + '</div></section>\n\n' +
-		'<section class="section"><div class="container">' + head('Pro structure', 'Four players. Four jobs.', 'roles', 'Role guide') + rolesBlock(true) + '</div></section>\n\n' +
-		'<section class="section"><div class="container"><div class="cta reveal"><span class="eyebrow">Squad up</span><h2>Save plans and share them with your team.</h2>' +
-		'<p class="lead">Plans save on your device as you draw. Copy a link or export an image and send it to your squad before you queue.</p>' +
-		'<div class="hero-actions" style="justify-content:center"><a class="btn btn-primary" href="' + r + 'my-plans/">Go to My Plans</a><a class="btn" href="' + r + 'maps/">Open the map planner</a></div></div></div></section>';
+	return '<div class="container home-board"><h1 class="sr">MW4 Hub</h1>' + boardMount('home') + whatChanged() + '<p class="install muted" data-install hidden></p></div>' + teamDataScript();
 }
 
 // ---------- build ----------
@@ -719,6 +699,7 @@ for (const m of maps) {
 }
 for (const m of wzmaps) if (m.image) used.add(m.image);
 for (const f of fs.readdirSync(path.join(SRC, 'images/icons'))) used.add('images/icons/' + f);
+for (const m of maps) used.add('images/thumbs/' + m.slug + '.webp');
 let nImages = 0;
 for (const f of used) {
 	if (!fs.existsSync(path.join(SRC, f))) continue;
@@ -729,7 +710,7 @@ for (const f of used) {
 for (const f of ['CNAME', 'robots.txt']) if (fs.existsSync(path.join(SRC, f))) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
-write('index.html', layout({ depth: 0, bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: home() }));
+write('index.html', layout({ depth: 0, bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: home(), scripts: ['squad.js'] }));
 write('maps/index.html', standardPage('maps', mapsGrid('../')));
 write('bomb-sites/index.html', standardPage('bomb-sites', bombSites('../')));
 write('ranked-loadouts/index.html', standardPage('ranked-loadouts', rankedLoadouts()));
@@ -740,12 +721,12 @@ write('credits/index.html', standardPage('credits', credits()));
 // Installable on a phone: manifest and a small offline fallback. The service worker always asks the network
 // first, so a visitor who is online never sees an old copy; the cache is only used when there is no connection.
 write('manifest.webmanifest', JSON.stringify({
-	name: site.name, short_name: site.name, description: site.tagline, start_url: './?source=app', scope: './', display: 'standalone', background_color: '#07090a', theme_color: '#07090a',
+	name: site.name, short_name: site.name, description: site.tagline, start_url: './?source=app', scope: './', display: 'standalone', background_color: '#0e131a', theme_color: '#0e131a',
 	icons: [{ src: 'images/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'images/icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'images/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
 	shortcuts: [{ name: 'Match Night', url: './match/' }, { name: 'Maps', url: './maps/' }, { name: 'Loadouts', url: './ranked-loadouts/' }],
 }, null, 1));
 write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only read when the network fails. */\n" +
-	"var CACHE = 'mw4hub-v1';\n" +
+	"var CACHE = 'mw4hub-v2';\n" +
 	"self.addEventListener('install', function () { self.skipWaiting(); });\n" +
 	"self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });\n" +
 	"self.addEventListener('fetch', function (e) {\n" +
@@ -761,7 +742,7 @@ write('log/index.html', standardPage('log', logPage(), { scripts: ['log.js'] }))
 write('squad/index.html', standardPage('squad', squadPage(), { scripts: ['squad.js'] }));
 for (const m of maps) {
 	write('maps/' + m.slug + '/index.html', layout({
-		depth: 2, active: 'maps', bodyClass: 'is-planner', planner: true, scripts: ['planner.js'],
+		depth: 2, active: 'maps', map: m.slug, bodyClass: 'is-planner', planner: true, scripts: ['planner.js'],
 		title: m.name + ' Map Planner: ' + m.modes.map((k) => ({ hp: 'Hardpoint', snd: 'S&D', hj: 'Hijack' })[k]).join(', ') + ' \u2013 ' + site.name, description: m.description, content: planner(m, '../../'),
 	}));
 }

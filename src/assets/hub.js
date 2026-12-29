@@ -61,8 +61,7 @@
 			});
 	}
 
-	// Freshness: say how long ago each list was checked, and if the daily refresh has stopped, hide the list
-	// instead of showing old builds as if they were current.
+	// Freshness: say how long ago each list was checked, with a note once it is old.
 	function daysSince(iso) {
 		var t = Date.parse(iso + 'T00:00:00Z');
 		return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
@@ -75,24 +74,13 @@
 	Array.prototype.forEach.call(document.querySelectorAll('[data-lo-app][data-checked]'), function (app) {
 		var d = daysSince(app.getAttribute('data-checked')), max = +app.getAttribute('data-max-age') || 0;
 		if (d === null || !max || d <= max) return;
-		var bar = document.createElement('div');
-		bar.className = 'lo-stale';
-		bar.innerHTML = '<p><b>These loadouts are out of date.</b> They were last checked ' + d + ' days ago, so they are hidden until the next refresh.</p><button type="button" class="btn btn-sm">Show them anyway</button>';
-		app.classList.add('is-stale');
+		var bar = document.createElement('p');
+		bar.className = 'lo-old';
+		bar.textContent = 'Last checked ' + d + ' days ago, so some of these builds may be out of date.';
 		var custom = app.querySelector('[data-panel="presets"]') && app.querySelector('[data-panel="loadouts"]'); // fixed classes have their own date
 		(custom || app).insertBefore(bar, (custom || app).firstChild);
-		bar.querySelector('button').addEventListener('click', function () { app.classList.remove('is-stale'); bar.querySelector('button').remove(); });
 	});
 
-	// Home: warn if the daily refresh has stopped, and offer the map that was open last.
-	Array.prototype.forEach.call(document.querySelectorAll('[data-refresh]'), function (box) {
-		var d = daysSince(box.getAttribute('data-refresh')), max = +box.getAttribute('data-max-age') || 2;
-		if (d === null || d <= max) return;
-		var w = document.createElement('p');
-		w.className = 'chg-warn';
-		w.textContent = 'The daily refresh has not run for ' + d + ' days, so loadouts and rules may be behind.';
-		box.insertBefore(w, box.querySelector('.chg-list'));
-	});
 	var LAST_KEY = 'mw4hub:last', MODES = { hp: 'Hardpoint', snd: 'Search & Destroy', hj: 'Hijack' };
 	function readLast() { try { var v = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); return v && /^[a-z0-9-]+$/.test(v.slug || '') && MODES[v.mode] ? v : null; } catch (e) { return null; } }
 	var plannerEl = document.getElementById('mw4-planner');
@@ -106,25 +94,6 @@
 		remember(new URLSearchParams(location.search).get('mode') || (prev && prev.slug === slug ? prev.mode : '') || 'hp');
 		plannerEl.addEventListener('click', function (e) { var b = e.target.closest('.pl-modes [data-mode]'); if (b) remember(b.getAttribute('data-mode')); });
 	}
-	var cont = document.querySelector('[data-continue]'), last = readLast();
-	if (cont && last) {
-		var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-		var target = 'maps/' + last.slug + '/?mode=' + last.mode;
-		// Opened from the home-screen icon: go straight back to the last map, once per launch.
-		if (standalone && /[?&]source=app/.test(location.search) && !sessionStorage.getItem('mw4hub:launched')) {
-			try { sessionStorage.setItem('mw4hub:launched', '1'); } catch (e) { /* ignore */ }
-			location.replace(target);
-		} else {
-			cont.className = 'continue';
-			cont.innerHTML = '<div><span class="eyebrow">Pick up where you left off</span><b></b></div><div class="hero-actions"><a class="btn btn-primary btn-sm">Open the planner</a><a class="btn btn-sm">Match Night</a></div>';
-			cont.querySelector('b').textContent = (last.name || last.slug) + ' \u00b7 ' + MODES[last.mode];
-			var links = cont.querySelectorAll('a');
-			links[0].href = target;
-			links[1].href = 'match/?map=' + encodeURIComponent(last.slug) + '&mode=' + last.mode;
-			cont.hidden = false;
-		}
-	}
-
 	// Loadout apps: tabs, filters, search.
 	Array.prototype.forEach.call(document.querySelectorAll('[data-lo-app]'), function (app) {
 		var seg = app.querySelector('[data-seg]');
@@ -284,6 +253,52 @@
 		ps.addEventListener('click', function (e) { var b = e.target.closest('[data-ps-mode]'); if (b) mode(b.getAttribute('data-ps-mode')); });
 		fromHash();
 		window.addEventListener('hashchange', fromHash);
+	});
+
+	// One article at a time (role guide). Links to a hidden article, or to a source inside a closed list, open it first.
+	Array.prototype.forEach.call(document.querySelectorAll('[data-tabset]'), function (ts) {
+		var btns = ts.querySelectorAll('[data-open]');
+		ts._open = function (id) {
+			Array.prototype.forEach.call(btns, function (b) {
+				var on = b.getAttribute('data-open') === id, el = document.getElementById(b.getAttribute('data-open'));
+				b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+				if (el) { el.hidden = !on; if (on) el.classList.add('in'); }
+			});
+		};
+		ts.addEventListener('click', function (e) { var b = e.target.closest('[data-open]'); if (b) ts._open(b.getAttribute('data-open')); });
+		ts._open(btns[0].getAttribute('data-open'));
+	});
+	function reveal() {
+		var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+		if (!el) return;
+		var ts = el.closest('[data-tabset]'), d = el.closest('details');
+		if (ts && el.hidden) ts._open(el.id);
+		if (d) d.open = true;
+		if (ts || d) el.scrollIntoView({ block: 'start' });
+	}
+	if (document.querySelector('[data-tabset]')) { reveal(); window.addEventListener('hashchange', reveal); }
+
+	// Bomb-site photos: the only copies are very large, so they load when asked for.
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-photos]');
+		if (!b) return;
+		var d = document.createElement('dialog'), ps = JSON.parse(b.getAttribute('data-photos'));
+		d.className = 'ph';
+		var head = document.createElement('div'), h = document.createElement('h2'), x = document.createElement('button'), row = document.createElement('div');
+		head.className = 'ph-head'; h.textContent = b.getAttribute('data-title') + ' bomb sites'; x.type = 'button'; x.className = 'btn btn-sm'; x.textContent = 'Close';
+		row.className = 'ph-row';
+		ps.forEach(function (p) {
+			var f = document.createElement('figure'), i = new Image(), c = document.createElement('figcaption');
+			i.referrerPolicy = 'no-referrer'; i.alt = h.textContent + ', ' + p.l; c.textContent = p.l;
+			i.onload = function () { f.classList.add('is-in'); };
+			i.onerror = function () { c.textContent = p.l + ': the photo could not be loaded'; };
+			i.src = p.u; f.appendChild(i); f.appendChild(c); row.appendChild(f);
+		});
+		head.appendChild(h); head.appendChild(x); d.appendChild(head); d.appendChild(row);
+		if (ps.some(function (p) { return p.x; })) { var cr = document.createElement('p'); cr.className = 'muted'; cr.textContent = 'Photos: Activision tac map'; d.appendChild(cr); }
+		d.addEventListener('click', function (ev) { if (ev.target === d || ev.target === x) d.close(); });
+		d.addEventListener('close', function () { d.remove(); b.focus(); });
+		document.body.appendChild(d); d.showModal();
 	});
 
 	document.addEventListener('click', function (e) {

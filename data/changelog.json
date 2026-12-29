@@ -5,6 +5,10 @@
    "date": "2026-12-29",
    "items": [
     {
+     "area": "Site",
+     "text": "New look and layout. Pick a hill, bomb site or Spike spot on the home page or Match Night and see what each player does there. On a phone, the main pages are in a bar at the bottom. Pages load faster, and loadouts are now refreshed by hand."
+    },
+    {
      "area": "Loadouts",
      "text": "Ranked Preseason only allows fixed classes, so the Loadouts page now opens on those: all 16, with a suggested pick for each role in every mode."
     },

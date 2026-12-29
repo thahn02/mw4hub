@@ -48,10 +48,9 @@ const server = http.createServer((req, res) => {
 	const expect = (ok, msg) => { if (!ok) problems.push(where + ': ' + msg); };
 
 	await go('');
-	expect(await page.locator('.map-card').count() === maps.length, 'home map cards');
-	expect(await page.locator('.role-card').count() === 4, 'home role cards');
-	expect(await page.locator('.chg .chg-list > li').count() > 0 && await page.locator('.chg-warn').count() === 0, 'home: what-changed list, no stale warning on a fresh build');
-	expect(await page.locator('[data-continue]').isHidden(), 'home: no continue card before any map was opened');
+	expect(await page.locator('.bd-role').count() === 4 && await page.locator('.bd-mk').count() > 0 && await page.locator('.rail-maps a').count() === maps.length, 'home: the map board, four jobs and the map menu');
+	expect(await page.locator('.bd-stage').evaluate((e) => e.querySelector('img').naturalWidth === 900), 'home: the board uses the small map picture');
+	expect(await page.locator('.chg .chg-list > li').count() > 0 && await page.locator('.chg-warn').count() === 0, 'home: what-changed list');
 	expect((await ctx.request.get(base + 'manifest.webmanifest')).status() === 200 && (await ctx.request.get(base + 'sw.js')).status() === 200 && (await ctx.request.get(base + 'images/icons/icon-192.png')).status() === 200, 'install files are published');
 	await shot('home', true);
 	// Every internal link on every top page resolves.
@@ -92,7 +91,7 @@ const server = http.createServer((req, res) => {
 		expect(await page.$$eval('.gun-pic img', (is) => is.every((i) => /^https:\/\/imgs\.callofduty\.com\//.test(i.src) && i.alt && i.referrerPolicy === 'no-referrer')), 'weapon pictures come from the official source and are labelled');
 		expect(await page.locator('.ld-view:visible .ld-primary .ld-pips i.on').count() === 5 && await page.locator('.ld-view:visible .ld-secondary .ld-pips i.on').count() === 0, 'attachment pips: five on the primary, none on the sidearm');
 		expect(await page.locator('.ld-view .cls-legal').count() === views && await page.locator('.ld-view .chip-ok').count() === views * 2, 'every loadout shows Ranked and CMG legal');
-		expect(await page.locator('.lo-stale').count() === 0, 'loadouts are not flagged stale on a fresh build');
+		expect(await page.locator('.lo-old').count() === 0, 'loadouts carry no old note on a fresh build');
 		const second = page.locator('[data-ld-list=gun] .ld-item').nth(1);
 		const secondId = await second.getAttribute('data-ld-open');
 		await second.click();
@@ -181,19 +180,28 @@ const server = http.createServer((req, res) => {
 		// Match Night picks up the squad and the map that was open last.
 		await sp.goto(base + 'maps/' + maps[1].slug + '/', { waitUntil: 'networkidle' });
 		await sp.goto(base + 'match/', { waitUntil: 'networkidle' });
-		expect((await sp.locator('.mt-plan h3').innerText()).startsWith(maps[1].name), 'match night opens on the map used last');
-		expect(await sp.locator('.mt-role').count() === 4 && (await sp.locator('.mt-who').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
-		expect(await sp.locator('.mt-frame iframe').count() === 1 && /view=brief/.test(await sp.locator('.mt-frame iframe').getAttribute('src')), 'match night embeds the briefing');
-		const frame = sp.frameLocator('.mt-frame iframe');
-		await frame.locator('.mw4-planner.is-ready').waitFor({ timeout: 15000 }).catch(() => problems.push('match night: briefing did not load'));
-		const other = maps.find((m) => m.slug !== maps[1].slug && m.modes.length > 1) || maps[0];
-		await sp.click('[data-mt-map="' + other.slug + '"]');
-		await sp.click('[data-mt-mode="' + other.modes[1] + '"]');
-		expect(sp.url().includes('map=' + other.slug) && sp.url().includes('mode=' + other.modes[1]) && (await sp.locator('.mt-plan h3').innerText()).startsWith(other.name), 'match night: map and mode switch and are kept in the address');
-		expect(await sp.locator('.mt-role .mt-class').count() === (hasClasses || PS.active ? 4 : 0), 'match night links each role to its class');
+		expect((await sp.locator('.bd-top h2').innerText()) === maps[1].name, 'match night opens on the map used last');
+		expect(await sp.locator('.bd-role').count() === 4 && (await sp.locator('.bd-side').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
+		expect(await sp.locator('.bd-role .mt-class').count() === 4, 'match night links each role to its class');
+		const other = maps.find((m) => m.slug === 'lotus') || maps[0];
+		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
+		await sp.locator('.bd-steps button').nth(2).click();
+		expect(await sp.locator('.bd-mk.is-on').innerText().then((t) => /^3/.test(t)) && /^Hill 3/.test(await sp.locator('.bd-now h3').innerText()), 'match night: picking a hill moves the marker and the title');
+		await sp.locator('.bd-mk').nth(4).click();
+		expect(/^Hill 5/.test(await sp.locator('.bd-now h3').innerText()), 'match night: markers on the map pick the hill too');
+		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
+		// Every marker of every map sits inside the frame.
+		for (const m of maps) for (const k of m.modes) {
+			await sp.goto(base + 'match/?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
+			const out = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return [...document.querySelectorAll('.bd-mk,.bd-cs,.bd-dot')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom; }).length; });
+			expect(out === 0, 'match night: ' + out + ' markers outside the frame on ' + m.slug + ' ' + k);
+		}
+		await sp.evaluate((s) => localStorage.setItem('mw4hub:' + s + ':hp', JSON.stringify([{ t: 'route', r: 'ar', p: [[0.4, 0.4], [0.5, 0.5]] }])), other.slug);
+		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
+		expect(await sp.locator('.bd-plane polyline').count() === 1 && (await sp.locator('.bd-acts').innerText()).includes('Edit your plan'), 'match night draws the saved plan');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'match.png'), fullPage: true });
 		await sp.goto(base, { waitUntil: 'networkidle' });
-		expect(await sp.locator('.continue').isVisible() && (await sp.locator('.continue b').innerText()).includes(maps[1].name), 'home offers the map used last');
+		expect((await sp.locator('.bd-top h2').innerText()) === other.name, 'home opens on the map used last');
 		// A second device opens the squad link.
 		const sc2 = await browser.newContext();
 		const sp2 = await sc2.newPage();
@@ -214,7 +222,7 @@ const server = http.createServer((req, res) => {
 		const ok = await op.goto(base, { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
 		expect(ok && await op.locator('.chg').count() === 1, 'offline: the home page opens from the saved copy');
 		const ok2 = await op.goto(base + 'match/', { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
-		expect(ok2 && await op.locator('.mt-role').count() === 4, 'offline: match night opens from the saved copy');
+		expect(ok2 && await op.locator('.bd-role').count() === 4, 'offline: match night opens from the saved copy');
 		await oc.close();
 	}
 	// If the weapon pictures cannot be loaded, the slots still show the names.
@@ -228,24 +236,24 @@ const server = http.createServer((req, res) => {
 		if (hasClasses) expect(await bp.locator('.ld-view:visible .gun-pic:visible').count() === 0 && (await bp.locator('.ld-view:visible .ld-primary .ld-n').innerText()).trim().length > 0, 'loadouts still read without the weapon pictures');
 		await bare.close();
 	}
-	// If the daily refresh stops, old loadouts are hidden rather than shown as current.
+	// Refreshes are done by hand: old loadouts stay up, with a note that says so.
 	{
 		const late = await browser.newContext();
 		const lp = await late.newPage();
 		await lp.clock.install({ time: new Date(Date.now() + 40 * 86400000) });
 		await lp.goto(base + 'ranked-loadouts/', { waitUntil: 'networkidle' });
-		if (PS.active) { expect(await lp.locator('.ps-class:visible').count() > 0, 'preseason classes stay up when the custom classes are stale'); await lp.click('[data-seg] [data-tab=loadouts]'); }
-		expect(await lp.locator('.lo-stale').count() === 1 && await lp.locator('.ld-view:visible').count() === 0 && !(await lp.locator('.ld').isVisible()), 'stale loadouts are hidden');
-		if (hasClasses) { await lp.click('.lo-stale button');
-			expect(await lp.locator('.ld-view:visible').count() === 1, 'stale loadouts can be shown on request'); }
+		if (PS.active) await lp.click('[data-seg] [data-tab=loadouts]');
+		expect(/Last checked \d+ days ago/.test(await lp.locator('.lo-old').innerText()) && (!hasClasses || await lp.locator('.ld-view:visible').count() === 1), 'old loadouts stay up with a note');
 		await lp.goto(base + 'warzone/', { waitUntil: 'networkidle' });
-		expect(await lp.locator('.lo-stale').count() === 1, 'stale Warzone builds are flagged');
+		expect(await lp.locator('.lo-old').count() === 1 && await lp.locator('.ld-view:visible').count() === 1, 'old Warzone builds stay up with a note');
+		await lp.goto(base, { waitUntil: 'networkidle' });
+		expect(!/daily refresh/i.test(await lp.locator('main').innerText()), 'home does not warn about a daily refresh');
 		await late.close();
 	}
 
 	await go('warzone/');
 	const wzViews = await page.locator('[data-panel=meta] .ld-view').count();
-	expect(wzViews > 0 && await page.locator('.lo-stale').count() === 0, 'warzone builds listed and current');
+	expect(wzViews > 0 && await page.locator('.lo-old').count() === 0, 'warzone builds listed and current');
 	expect(await page.locator('[data-ld-list=tier] .ld-item').count() === wzViews && await page.locator('[data-ld-list=range] .ld-item').count() === wzViews, 'warzone: every weapon is in both lists');
 	expect(await page.locator('.ld-view:visible').count() === 1 && await page.locator('.ld-view:visible .ld-att').count() > 0 && await page.locator('.ld-view:visible .lo-copy:visible').count() === 1, 'warzone: one weapon shown with its attachments and a copy button');
 	{
@@ -269,6 +277,11 @@ const server = http.createServer((req, res) => {
 	expect(await page.locator('.rg-sources ol li').count() >= 15, 'role guide: sources listed');
 	const refTargets = await page.$$eval('.rg a[href^="#"]', (as) => as.map((x) => x.getAttribute('href').slice(1)).filter((id) => !document.getElementById(id)));
 	expect(refTargets.length === 0, 'role guide: in-page links resolve ' + refTargets.join());
+	expect(await page.locator('.role-deep:visible').count() === 1 && await page.locator('.rg-mode:visible').count() === 1, 'role guide: one role and one mode at a time');
+	await page.locator('[data-open=role-sub]').click();
+	expect(await page.locator('#role-sub').isVisible() && !(await page.locator('#role-ar').isVisible()), 'role guide: tabs switch the role');
+	await page.goto('about:blank'); await go('roles/#role-flex'); expect(await page.locator('#role-flex').isVisible(), 'role guide: a link opens its role');
+	await page.goto('about:blank'); await go('roles/#src-3'); expect(await page.locator('#src-3').isVisible(), 'role guide: a source link opens the list');
 	await shot('roles-guide', true);
 
 	await go('warzone/');
@@ -306,6 +319,10 @@ const server = http.createServer((req, res) => {
 	const sndCount = maps.filter((m) => m.modes.indexOf('snd') >= 0).length;
 	expect(await page.locator('.bs-card').count() === sndCount, 'bomb-site cards');
 	expect(await page.locator('.bs-pin.bs-a').count() === sndCount && await page.locator('.bs-pin.bs-b').count() === sndCount, 'bomb-site pins');
+	expect(await page.locator('main img[src*="callofduty.com"]').count() === 0, 'bomb sites: the large photos are not loaded up front');
+	await page.locator('[data-photos]').first().click();
+	expect(await page.locator('dialog.ph img').count() === 2, 'bomb sites: A and B photos open together');
+	await page.keyboard.press('Escape'); await page.waitForTimeout(200); expect(await page.locator('dialog.ph').count() === 0, 'bomb sites: photos close');
 	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(400);
 	await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(600);
 	await shot('bomb-sites-top');
@@ -406,6 +423,7 @@ const server = http.createServer((req, res) => {
 	const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const mp = await mob.newPage();
 	await mp.goto(base, { waitUntil: 'networkidle' });
+	if (await mp.locator('.tabbar a:visible').count() !== 4) problems.push('phone: bottom bar has four links');
 	await mp.click('.nav-toggle');
 	if (!(await mp.locator('#mobile-nav').isVisible())) problems.push('mobile nav does not open');
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-home.png') });

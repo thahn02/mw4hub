@@ -1,13 +1,13 @@
-# Daily loadout refresh: runbook
+# Loadout refresh: runbook
 
-This is what the daily scheduled task does. The owner wants loadouts that are current every day and never out of date, multiplayer classes that come from what Call of Duty League pros are running, and every class legal under both the Ranked (CDL) rules and the Checkmate Gaming (CMG) rules. They do not want to do any of the work themselves.
+Run this when the owner asks for a refresh. There is no daily run any more (their choice, 2026-12-29). They want loadouts that are current on the day of the refresh, multiplayer classes that come from what Call of Duty League pros are running, and every class legal under both the Ranked (CDL) rules and the Checkmate Gaming (CMG) rules. They do not want to do any of the work themselves.
 
 Work through the steps in order. Change only `data/loadouts.json`, `data/classes.json`, `data/presets.json`, `data/rules.json`, `data/weapons.json` and `data/changelog.json` unless something is broken.
 
 ## Ground rules
 
 - **Only write what a source shows.** Never invent or guess an attachment, perk or tier. If a source gives the category but not the name ("long barrel"), record the `type` and leave `name` empty.
-- **Dates are honest.** `verified` on a build is the date of the newest source that shows it in use, or today only when you re-read the source today. Do not bump a date you did not re-check. Old entries drop off the site on their own (`MAX_AGE` in `build.js`: 14 days for classes, 3 days for Warzone), and the page hides everything if it has not been refreshed, so leaving a date alone is always safe.
+- **Dates are honest.** `verified` on a build is the date of the newest source that shows it in use, or today only when you re-read the source today. Do not bump a date you did not re-check. Nothing is hidden by age any more, so remove a build once it is clearly out of use.
 - **Rules are not negotiable.** `node build.js` refuses to build if a class breaks `data/rules.json`. Fix or remove the class. Never loosen a rule to make a class pass.
 - Text you write for the site is short and plain, in your own words. Do not copy passages from a source.
 - If a source cannot be read, skip it and say so in the commit message. Do not work around a blocked site.
@@ -66,7 +66,7 @@ Custom classes have been off in Ranked Preseason since 2026-12-07, so this is wh
 
 ## 4. Write what changed (`data/changelog.json`)
 
-Every run adds one entry for today at the top of `entries`, even when nothing moved. The home page shows the newest entries and warns visitors when the newest one is more than two days old, so a missing entry looks like a stalled refresh.
+Every run adds one entry for today at the top of `entries`, even when nothing moved. The home page shows the newest entries.
 
 - One item per real change, in plain words a player would use: a tier that moved, a build that changed, a new or dropped gun, a rule change, a pro agreement. Set `area` to `Loadouts`, `Warzone`, `Rules`, `Maps` or `Site`.
 - If nothing changed, write a single item: `{ "area": "Loadouts", "text": "Re-checked. No changes." }`.
@@ -81,8 +81,8 @@ node build.js && node tools/check-site.js
 
 - `build.js` prints anything it hid as stale and stops with a list if a class breaks the rules.
 - `check-site.js` must print `All checks passed.`
-- Commit as `Daily loadout refresh YYYY-MM-DD: <what changed>` (list any source you could not read) and push to `main`. The site deploys itself.
-- If the checks fail and you cannot fix the cause, do not push. Leave the site as it is: it hides stale loadouts on its own.
+- Commit as `Loadout refresh YYYY-MM-DD: <what changed>` (list any source you could not read) and push to `main`. The site deploys itself.
+- If the checks fail and you cannot fix the cause, do not push.
 
 ## 6. Report
 
