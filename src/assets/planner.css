@@ -108,13 +108,7 @@
 .pl-fallback { padding: 24px; }
 .pl-grab { display: none; }
 .pl-head { padding: 18px 20px 12px; border-bottom: 1px solid rgba(181, 196, 213, .08); }
-.pl-crumbs { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.pl-crumbs a { display: inline-flex; align-items: center; gap: 4px; font-size: .84rem; font-weight: 650; color: var(--muted, #859fbb); }
-.pl-crumbs a:hover { color: var(--text, #fff); }
-.pl-crumbs a svg { width: 16px; height: 16px; }
-.pl-crumbs select { width: auto; max-width: 150px; padding: .35em .6em; font-size: .82rem; border-radius: 10px; }
 .pl-title { font-size: 1.9rem; margin: .3em 0 .25em; letter-spacing: -0.03em; }
-.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .pl-modes { width: 100%; }
 .pl-modes button { flex: 1; }
 .pl-tabs { display: flex; gap: 4px; padding: 10px 20px; border-bottom: 1px solid rgba(181, 196, 213, .08); }
@@ -228,10 +222,6 @@
 	.pl-grab span { width: 42px; height: 5px; border-radius: 99px; background: rgba(181, 196, 213, .35); }
 	.pl-head { padding-top: 4px; }
 	.pl-title { font-size: 1.4rem; margin: .15em 0; }
-	.pl-chips { display: none; }
-	.pl-hud { bottom: 172px; }
-	.pl-cobar { bottom: 172px; left: 66px; }
-	.pl-cobar button { padding: 7px 10px; font-size: .72rem; }
 	.mw4-planner.panel-open .pl-hud { opacity: 0; pointer-events: none; }
 	.mw4-planner.panel-open .pl-cobar { opacity: 0; pointer-events: none; }
 }
@@ -293,5 +283,4 @@
 @media (max-width: 900px) {
 	.pl-steps { top: 58px; left: 10px; right: 10px; transform: none; max-width: none; }
 	.mw4-planner.is-brief .pl-steps { top: 10px; }
-	.pl-hud [data-fs] { display: none; }
 }

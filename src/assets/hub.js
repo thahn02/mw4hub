@@ -135,6 +135,9 @@
 				apply();
 			});
 		}
+		// #rules, #loadouts and so on open that tab (links from the Warzone page).
+		var toTab = function () { var t = seg && /^#[a-z]+$/.test(location.hash) && seg.querySelector('button[data-tab="' + location.hash.slice(1) + '"]'); if (t) t.click(); };
+		toTab(); window.addEventListener('hashchange', toTab);
 		var chips = app.querySelector('[data-filter-class]');
 		if (chips) {
 			chips.addEventListener('click', function (e) {

@@ -70,6 +70,7 @@
 		plus: '<path d="M12 5v14M5 12h14"/>',
 		minus: '<path d="M5 12h14"/>',
 		fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+		eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
 		expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
 		back: '<path d="M15 18l-6-6 6-6"/>',
 		bomb: '<circle cx="11" cy="14" r="6"/><path d="M15 9l2-2M18 4l1 1M20 7h1"/>',
@@ -156,6 +157,7 @@
 		mode: pickMode(params.get('mode')),
 		cam: { x: 500, y: 500, k: 1 }, vw: 1, vh: 1, kMin: 0.5, kMax: 4,
 		anim: null, vel: null, raf: 0, lastT: 0,
+		folds: {},
 		layers: { obj: true, rot: true, route: true, enemy: true, strong: true, note: true, plan: true, callouts: true, detail: true, starter: true, spawns: true },
 		tool: 'pan', role: 'entry', icon: 'ar', sel: null,
 		plans: { hp: [], snd: [], hj: [] },
@@ -341,13 +343,16 @@
 	[gRot, gSpawn, gStart, gIntel, gPlan, gObj, gCall, gTemp].forEach(function (g) { svg.appendChild(g); });
 	var SC = { obj: [], rot: [], spawn: [], start: [], intel: [], plan: [], call: [], temp: [] };
 
-	var hud = h('div', 'pl-hud', '<button type="button" data-zoom="in" aria-label="Zoom in">' + ico('plus') + '</button><button type="button" data-zoom="out" aria-label="Zoom out">' + ico('minus') + '</button><button type="button" data-zoom="fit" aria-label="Reset view">' + ico('fit') + '</button><button type="button" data-fs aria-label="Full screen">' + ico('expand') + '</button><button type="button" data-brief aria-label="Briefing view" title="Briefing view">' + ico('brief') + '</button>');
+	var hud = h('div', 'pl-hud', '<button type="button" data-zoom="in" aria-label="Zoom in">' + ico('plus') + '</button><button type="button" data-zoom="out" aria-label="Zoom out">' + ico('minus') + '</button><button type="button" data-zoom="fit" aria-label="Reset view">' + ico('fit') + '</button><button type="button" data-brief aria-label="Full screen" title="Full screen, step by step">' + ico('expand') + '</button>');
 	var badge = h('div', 'pl-badge');
 	var tip = h('div', 'pl-tip'); tip.hidden = true;
 	var toastEl = h('div', 'pl-toast'); toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite');
 	var stepBar = h('div', 'pl-steps'); stepBar.setAttribute('role', 'tablist'); stepBar.setAttribute('aria-label', 'Plan step'); stepBar.hidden = true;
 	var briefBar = h('div', 'pl-brief'); briefBar.hidden = true;
-	var coBar = h('div', 'pl-cobar', '<button type="button" data-co-cycle title="Show all callouts, only the main ones, or none"></button><button type="button" data-co-edit title="Rename, move, add or remove callouts"></button>');
+	// One button for everything that can be shown or hidden on the map.
+	var coBar = h('div', 'pl-cobar', '<button type="button" data-show aria-expanded="false" aria-controls="pl-show">' + ico('eye') + 'Show</button><button type="button" data-co-edit hidden>Done editing names</button>');
+	var showPop = h('div', 'pl-show'); showPop.id = 'pl-show'; showPop.hidden = true; showPop.setAttribute('role', 'group'); showPop.setAttribute('aria-label', 'Show on the map');
+	stage.appendChild(showPop);
 	stage.appendChild(coBar);
 	stage.appendChild(hud); stage.appendChild(badge); stage.appendChild(stepBar); stage.appendChild(tip); root.appendChild(briefBar); root.appendChild(toastEl);
 
@@ -399,6 +404,7 @@
 			lastK = c.k;
 			Object.keys(SC).forEach(function (g) { var L = SC[g]; for (var i = 0; i < L.length; i++) place(L[i], c.k); });
 			svg.classList.toggle('show-labels', c.k > S.kMin * 1.45);
+			root.classList.toggle('is-zoomed', c.k > S.kMin * 1.05);
 			declutter();
 			sharpen();
 		}
@@ -522,8 +528,8 @@
 				var x = hl.x * 1000, y = hl.y * 1000, sel = S.sel === 'h' + hl.n, dim = curI >= 0 && String(hl.n) !== S.step && hl.n !== nextN;
 				var g = s('g', { 'class': 'mk mk-hill' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : ''), 'data-tip': 'P' + hl.n + ' \u00b7 ' + hl.name + (curI >= 0 && hl.n === nextN ? ' \u00b7 next hill' : ''), 'data-hill': hl.n });
 				g.appendChild(s('circle', { r: 22, fill: 'rgba(255, 200, 87,0.22)', 'class': 'mk-halo' }));
-				g.appendChild(s('circle', { r: 14.5, fill: '#ffc857', stroke: '#1b1608', 'stroke-width': 2 }));
-				g.appendChild(s('text', { y: 4.6, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 800, fill: '#1b1608', 'font-family': FONT }, 'P' + hl.n));
+				g.appendChild(s('circle', { r: 14.5, fill: sel ? '#ffc857' : '#33445a', stroke: sel ? '#1b1608' : '#c3d2e2', 'stroke-width': sel ? 2 : 1.4 }));
+				g.appendChild(s('text', { y: 4.6, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 800, fill: sel ? '#1b1608' : '#fff', 'font-family': FONT }, 'P' + hl.n));
 				gObj.appendChild(g); track(SC.obj, g, x, y);
 				var lb = s('g', { 'class': 'mk-label' + (sel ? ' is-sel' : '') + (dim ? ' is-dim' : '') });
 				lb.appendChild(s('text', { y: 34, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 650, fill: '#e5ecf4', stroke: 'rgba(0, 0, 0,0.85)', 'stroke-width': 3.2, 'paint-order': 'stroke', 'font-family': FONT }, hl.name));
@@ -587,13 +593,13 @@
 			var x1 = a.x * 1000, y1 = a.y * 1000, x2 = b.x * 1000, y2 = b.y * 1000;
 			var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
 			var cx = (x1 + x2) / 2 - dy / len * len * 0.13, cy = (y1 + y2) / 2 + dx / len * len * 0.13;
-			var col = last ? 'rgba(255, 200, 87,0.38)' : 'rgba(255, 200, 87,0.9)';
+			var col = last ? 'rgba(195, 210, 226,0.35)' : 'rgba(195, 210, 226,0.8)';
 			gRot.appendChild(s('path', { d: 'M' + r2(x1) + ',' + r2(y1) + ' Q' + r2(cx) + ',' + r2(cy) + ' ' + r2(x2) + ',' + r2(y2), fill: 'none', stroke: 'rgba(0, 0, 0,0.5)', 'stroke-width': 5, 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round' }));
 			gRot.appendChild(s('path', { d: 'M' + r2(x1) + ',' + r2(y1) + ' Q' + r2(cx) + ',' + r2(cy) + ' ' + r2(x2) + ',' + r2(y2), fill: 'none', stroke: col, 'stroke-width': 2.4, 'stroke-dasharray': '8 7', 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round', 'class': 'rot-dash' }));
 			var t = 0.55, it = 1 - t;
 			var px = it * it * x1 + 2 * it * t * cx + t * t * x2, py = it * it * y1 + 2 * it * t * cy + t * t * y2;
 			var tx = 2 * it * (cx - x1) + 2 * t * (x2 - cx), ty = 2 * it * (cy - y1) + 2 * t * (y2 - cy);
-			var ar = s('path', { d: 'M7,0 L-6,-6.5 L-3,0 L-6,6.5 Z', fill: last ? 'rgba(255, 200, 87,0.5)' : '#ffc857', stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 1.2 });
+			var ar = s('path', { d: 'M7,0 L-6,-6.5 L-3,0 L-6,6.5 Z', fill: last ? 'rgba(195, 210, 226,0.5)' : '#c3d2e2', stroke: 'rgba(0, 0, 0,0.65)', 'stroke-width': 1.2 });
 			gRot.appendChild(ar); track(SC.rot, ar, px, py, Math.atan2(ty, tx) * 180 / Math.PI);
 		}
 	}
@@ -836,7 +842,7 @@
 	// ---------- pointer input ----------
 	var pointers = new Map(), gesture = null;
 	stage.addEventListener('pointerdown', function (e) {
-		if (e.button === 2 || (e.target.closest && e.target.closest('.pl-hud,.pl-cobar,.pl-pop,.pl-steps'))) return;
+		if (e.button === 2 || (e.target.closest && e.target.closest('.pl-hud,.pl-cobar,.pl-show,.pl-pop,.pl-steps'))) return;
 		var pt = local(e);
 		var target = e.target.closest ? e.target.closest('[data-idx]') : null;
 		pointers.set(e.pointerId, pt);
@@ -1009,30 +1015,54 @@
 	}, { passive: false });
 	stage.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
-	function coState() { return !S.layers.callouts ? 0 : (nDetail() && S.layers.detail ? 2 : 1); }
 	function syncCoBar() {
-		var st = coState(), edit = S.tool === 'layers', b = coBar.children;
-		b[0].textContent = 'Callouts: ' + (st === 0 ? 'Off' : (st === 2 ? 'All' : (nDetail() ? 'Main' : 'On')));
-		b[0].classList.toggle('is-off', st === 0);
-		b[1].textContent = edit ? 'Done' : 'Edit names';
-		b[1].classList.toggle('is-on', edit);
-		b[1].hidden = !!S.brief;
+		var b = coBar.children;
+		b[1].hidden = S.tool !== 'layers' || !!S.brief;
+	}
+	function renderShow() {
+		var intel = [['route', 'Team routes and setups', countOf('route') + countOf('icon')], ['strong', 'Strong points', countOf('strong')], ['enemy', 'Common enemy routes', countOf('enemy')], ['note', 'Coach notes', countOf('note') + countOf('text')]].filter(function (x) { return x[2]; });
+		showPop.innerHTML = '<div class="pl-show-h"><b>Show on the map</b><button type="button" class="btn btn-sm" data-show-close>Done</button></div>' +
+			(S.mode === 'hj' ? (MAP.hj ? layerToggle('obj', 'Spawns, stations and Spike') : '') : layerToggle('obj', S.mode === 'hp' ? 'Hills' : 'Bomb sites and bomb')) +
+			(S.mode === 'hp' ? layerToggle('rot', 'Rotation path') : '') +
+			layerToggle('callouts', 'Callouts') + (nDetail() ? layerToggle('detail', 'Detailed callouts') : '') +
+			((MAP.spawns || []).length ? layerToggle('spawns', S.mode === 'hp' ? 'Spawns' : 'Team spawns') : '') +
+			(steps().length && S.mode !== 'snd' ? layerToggle('starter', 'Starter setup') : '') +
+			layerToggle('plan', 'My plan') + intel.map(function (x) { return layerToggle(x[0], x[1]); }).join('') +
+			(S.brief ? '' : '<button type="button" class="btn btn-sm pl-show-edit" data-co-edit>Edit callout names</button>');
+	}
+	function setShow(on) {
+		if (on) renderShow();
+		showPop.hidden = !on;
+		coBar.children[0].setAttribute('aria-expanded', on ? 'true' : 'false');
+		if (on) root.classList.remove('panel-open');
+	}
+	function toggleEdit() {
+		setShow(false);
+		setTool(S.tool === 'layers' ? 'pan' : 'layers');
+		if (S.tool === 'layers') { root.classList.remove('panel-open'); toast('Tap a callout to rename it, drag to move it, tap the map to add one'); }
+		syncCoBar();
 	}
 	coBar.addEventListener('click', function (e) {
 		var b = e.target.closest('button');
 		if (!b) return;
-		if (b.hasAttribute('data-co-cycle')) {
-			// All -> Main -> Off -> All (maps without detailed callouts just go On -> Off).
-			var st = coState();
-			if (st === 2) { S.layers.detail = false; } else if (st === 1) { S.layers.callouts = false; } else { S.layers.callouts = true; S.layers.detail = true; }
-			saveLayerPrefs(); refreshLayers();
-			if (paneEl('intel')) renderIntelPane();
-		} else if (b.hasAttribute('data-co-edit')) {
-			setTool(S.tool === 'layers' ? 'pan' : 'layers');
-			if (S.tool === 'layers') { root.classList.remove('panel-open'); toast('Tap a callout to rename it, drag to move it, tap the map to add one'); }
-		}
-		syncCoBar();
+		if (b.hasAttribute('data-show')) setShow(showPop.hidden); else toggleEdit();
 	});
+	showPop.addEventListener('click', function (e) {
+		var b = e.target.closest('button');
+		if (!b) return;
+		if (b.hasAttribute('data-co-edit')) toggleEdit();
+		else { setShow(false); coBar.children[0].focus({ preventScroll: true }); }
+	});
+	showPop.addEventListener('change', function (e) {
+		var lk = e.target.getAttribute('data-layer');
+		if (!lk) return;
+		S.layers[lk] = e.target.checked;
+		// Detailed callouts need callouts on; turning them on brings both back.
+		if (lk === 'detail' && e.target.checked && !S.layers.callouts) { S.layers.callouts = true; showPop.querySelector('[data-layer="callouts"]').checked = true; }
+		renderAll();
+		if (PREF_LAYERS.indexOf(lk) >= 0) saveLayerPrefs();
+	});
+	showPop.addEventListener('wheel', function (e) { e.stopPropagation(); });
 	hud.addEventListener('click', function (e) {
 		var b = e.target.closest('button');
 		if (!b) return;
@@ -1041,11 +1071,6 @@
 		else if (z === 'out') zoomAt(center(), 1 / 1.6, 320);
 		else if (z === 'fit') fitView();
 		else if (b.hasAttribute('data-brief')) setBrief(!S.brief);
-		else if (b.hasAttribute('data-fs')) {
-			if (document.fullscreenElement) { document.exitFullscreen(); }
-			else if (root.requestFullscreen) { root.requestFullscreen().catch(function () { toast('Full screen not available'); }); }
-			else if (root.webkitRequestFullscreen) { root.webkitRequestFullscreen(); }
-		}
 	});
 
 	// ---------- keyboard ----------
@@ -1060,6 +1085,7 @@
 		if (k === '+' || k === '=') { e.preventDefault(); zoomAt(center(), 1.5, 280); }
 		else if (k === '-' || k === '_') { e.preventDefault(); zoomAt(center(), 1 / 1.5, 280); }
 		else if (k === '0') { e.preventDefault(); fitView(); }
+		else if (k === 'Escape' && !showPop.hidden) { setShow(false); coBar.children[0].focus({ preventScroll: true }); }
 		else if (k === 'Escape') { cancelTemp(); closePop(); hideTip(); gesture = null; if (S.brief && !document.fullscreenElement) setBrief(false); }
 		else if (k === '[' || k === ']') { e.preventDefault(); stepMove(k === ']' ? 1 : -1); }
 		else if (S.brief && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); stepMove(k === 'ArrowRight' ? 1 : -1); }
@@ -1089,17 +1115,21 @@
 		return '<label class="pl-toggle"><input type="checkbox" data-layer="' + key + '"' + (S.layers[key] ? ' checked' : '') + '><span class="sw" aria-hidden="true"></span><span class="pl-tl">' + esc(label) + '</span>' + (count !== undefined ? '<em data-count="' + key + '">' + count + '</em>' : '') + '</label>';
 	}
 
+	// Sections that start folded; which ones are open is kept while the page is open.
+	function fold(key, title, body, side) {
+		return '<details class="pl-sec pl-fold" data-fold="' + key + '"' + (S.folds[key] ? ' open' : '') + '><summary><h3>' + title + '</h3>' + (side ? '<span class="muted">' + side + '</span>' : '') + '</summary>' + body + '</details>';
+	}
+	panel.addEventListener('toggle', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) S.folds[k] = e.target.open; }, true);
+
 	function buildPanel() {
 		var mapOpts = (D.maps || []).map(function (m) { return '<option value="' + esc(m.url) + '"' + (m.slug === MAP.slug ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
 		panel.innerHTML =
 			'<button class="pl-grab" type="button" aria-label="Show or hide the planner panel"><span></span></button>' +
 			'<div class="pl-head">' +
-				'<div class="pl-crumbs"><a href="' + esc(D.links.maps) + '">' + ico('back') + 'All maps</a><select data-map-switch aria-label="Switch map">' + mapOpts + '</select></div>' +
-				'<h1 class="pl-title">' + esc(MAP.name) + '</h1>' +
-				'<div class="pl-chips">' + (MAP.location ? '<span class="chip">' + esc(MAP.location) + '</span>' : '') + (MAP.size ? '<span class="chip">' + esc(MAP.size) + '</span>' : '') + (MAP.ranked ? '<span class="chip chip-sage">Ranked pool</span>' : '') + '<span class="chip chip-brass">4v4</span></div>' +
+				'<h1 class="pl-title mappick"><select data-map-switch aria-label="Map">' + mapOpts + '</select></h1>' +
 				'<div class="seg pl-modes" role="tablist" aria-label="Game mode">' + MODES.map(function (m) { return '<button type="button" role="tab" data-mode="' + m + '">' + esc(MODE_NAMES[m]) + '</button>'; }).join('') + '</div>' +
 			'</div>' +
-			'<div class="pl-tabs" role="tablist" aria-label="Panel"><button type="button" role="tab" data-tab="intel">Intel</button><button type="button" role="tab" data-tab="plan">Plan</button></div>' +
+			'<div class="pl-tabs" role="tablist" aria-label="Panel"><button type="button" role="tab" data-tab="intel">Info</button><button type="button" role="tab" data-tab="plan">Draw</button></div>' +
 			'<div class="pl-body"><section data-pane="intel"></section><section data-pane="plan" hidden></section></div>';
 	}
 
@@ -1144,34 +1174,13 @@
 			}
 			html += '</div>';
 		}
-		html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Layers</h3></div><div class="pl-layers">' +
-			(S.mode === 'hj' ? (MAP.hj ? layerToggle('obj', 'Spawns, Comm Stations & Data Spike') : '') : layerToggle('obj', S.mode === 'hp' ? 'Hardpoints' : 'Bomb sites & bomb spawn')) +
-			(S.mode === 'hp' ? layerToggle('rot', 'Rotation path') : '') +
-			layerToggle('route', 'Team routes & setups', countOf('route') + countOf('icon')) +
-			layerToggle('strong', 'Strong points to hold', countOf('strong')) +
-			layerToggle('enemy', 'Common enemy routes', countOf('enemy')) +
-			layerToggle('note', 'Coach notes', countOf('note') + countOf('text')) +
-			layerToggle('plan', 'My plan', (S.plans[S.mode] || []).length) +
-			layerToggle('callouts', 'Callouts', callouts().length) +
-			(nDetail() ? layerToggle('detail', 'Detailed callouts', nDetail()) : '') +
-			(steps().length && S.mode !== 'snd' ? layerToggle('starter', S.mode === 'hp' ? 'Starter setup per hill' : 'Starter setup per side') : '') +
-			((MAP.spawns || []).length ? layerToggle('spawns', S.mode === 'hp' ? 'Spawns & spawn zones' : 'Team spawns') : '') +
-			'</div>' +
-			(steps().length && S.mode !== 'snd' ? '<p class="muted pl-hint">Pick a ' + (S.mode === 'hp' ? 'hill' : 'side') + ' in the bar above the map to see its starter setup' + (S.mode === 'hp' ? ' and spawn zones' : '') + '. Starters are a shape placed by formula, not real cover' + (S.mode === 'hp' ? ', and spawn zones marked as estimates follow one rule: the team holding spawns on the side it set up on' : '') + '.</p>' : '') +
-			'</div>';
-		if ((MAP.tips || []).length) {
-			html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Map notes</h3></div><ul class="pl-tips">' + MAP.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' + srcLine([MAP.tipSource]) + '</div>';
-		}
+		if ((MAP.tips || []).length) html += fold('notes', 'Map notes', '<ul class="pl-tips">' + MAP.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' + srcLine([MAP.tipSource]));
 		var intel = S.intel[S.mode] || [];
 		var notes = intel.filter(function (it) { return it.t === 'note' && it.s; });
-		html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Coaching</h3></div>';
-		if (!intel.length) {
-			html += '<p class="pl-empty">No official routes, strong points or enemy paths for ' + esc(MAP.name) + ' ' + esc(modeName()) + ' yet. Open <b>Plan</b> to draw your own and share it with your team.</p>';
-		} else if (notes.length) {
-			html += '<ul class="pl-notes">' + notes.map(function (n) { return '<li><button type="button" data-fly-xy="' + n.x + ',' + n.y + '">' + esc(n.s) + '</button></li>'; }).join('') + '</ul>';
-		}
+		if (notes.length) html += fold('coach', 'Coach notes', '<ul class="pl-notes">' + notes.map(function (n) { return '<li><button type="button" data-fly-xy="' + n.x + ',' + n.y + '">' + esc(n.s) + '</button></li>'; }).join('') + '</ul>');
 		var tips = (D.coaching && D.coaching[S.mode]) || [];
-		html += (tips.length ? '<h4>General ' + esc(modeName()) + ' tips</h4><ol class="pl-tips">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' : '') + '</div>';
+		if (tips.length) html += fold('tips', esc(modeName()) + ' tips', '<ol class="pl-tips">' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>');
+		if (steps().length && S.mode !== 'snd') html += '<p class="muted pl-hint">Pick a ' + (S.mode === 'hp' ? 'hill' : 'side') + ' above the map for its starter setup' + (S.mode === 'hp' ? ' and spawn zones' : '') + '. Starters are a shape to begin from, not real cover' + (S.mode === 'hp' ? ', and dashed spawn zones are estimates' : '') + '.</p>';
 		paneEl('intel').innerHTML = html;
 	}
 
@@ -1198,23 +1207,24 @@
 					'<p class="muted pl-hint" style="margin-top:0">' + (stp ? 'What you draw now belongs to ' + esc(stp.label) + ' only.' : 'What you draw now shows on every step. Pick a ' + (S.mode === 'hp' ? 'hill' : 'step') + ' in the bar above the map to plan it on its own.') + '</p>' +
 					(stp && S.mode !== 'snd' && !stepItems().length && starterItems().length ? '<div class="pl-share" style="margin-top:10px"><button type="button" class="btn btn-sm" data-copy-starter>' + ico('plus') + 'Copy the starter setup into my plan</button></div>' : '') + '</div>';
 			}
-			html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Callouts</h3><span class="muted">' + (TEAM.callouts ? 'Your team\u2019s' : 'Default') + ' \u00b7 ' + callouts().length + '</span></div>' +
+			if (edit) S.folds.callouts = true;
+			html += fold('callouts', 'Callouts',
 				'<div class="pl-share"><button type="button" class="btn btn-sm' + (edit ? ' btn-primary' : '') + '" data-edit-layers>' + (edit ? 'Done editing' : 'Edit callouts') + '</button>' +
 				(teamEdited() ? '<button type="button" class="btn btn-sm" data-share-team>' + ico('link') + 'Copy team link</button><button type="button" class="btn btn-sm btn-ghost" data-reset-team>Reset</button>' : '') + '</div>' +
 				(edit ? '<p class="muted pl-hint">Tap the map to add a callout. Tap one to rename or delete it, drag to move it.' + (S.mode === 'hp' ? ' With a hill picked, the HOLD and BREAK spawn zones can be dragged too.' : '') + '</p>' +
 					(sugg.length ? '<span class="pl-lbl" style="margin-top:12px">Names players use' + (MAP.tipSource ? ' (' + esc(MAP.tipSource.label.split(' ')[0]) + ')' : '') + ' \u00b7 tap one, then tap the map</span><div class="pl-names">' + sugg.map(function (n) { return '<button type="button" data-co-pick="' + esc(n) + '"' + (S.coPick === n ? ' class="is-on"' : '') + '>' + esc(n) + '</button>'; }).join('') + '</div>' : '')
-					: '<p class="muted pl-hint">Add your own names and move the defaults. Edits stay on this device. Send the team link so everyone sees the same map.</p>') + '</div>';
+					: '<p class="muted pl-hint">Add your own names and move the defaults. Edits stay on this device. Send the team link so everyone sees the same map.</p>'), TEAM.callouts ? 'Your team\u2019s' : 'Default');
 			html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Share</h3></div><div class="pl-share">' +
 				'<button type="button" class="btn btn-sm" data-share>' + ico('link') + 'Copy link</button>' +
-				'<button type="button" class="btn btn-sm" data-share-brief>' + ico('brief') + 'Copy briefing link</button>' +
-				'<button type="button" class="btn btn-sm" data-open-brief>' + ico('brief') + 'Briefing view</button>' +
+				'<button type="button" class="btn btn-sm" data-share-brief>' + ico('brief') + 'Copy full-screen link</button>' +
+				'<button type="button" class="btn btn-sm" data-open-brief>' + ico('expand') + 'Full screen</button>' +
 				'<button type="button" class="btn btn-sm" data-export>' + ico('download') + 'Export image</button>' +
 				(D.user.loggedIn ? '<button type="button" class="btn btn-sm btn-primary" data-save>' + ico('save') + (S.planMeta.code && S.planMeta.canEdit ? 'Save changes' : 'Save to account') + '</button>' : (D.user.loginUrl ? '<a class="btn btn-sm btn-primary" href="' + esc(D.user.loginUrl) + '">Sign in to save</a>' : '')) +
 				'</div>' + (S.planMeta.code ? '<p class="muted pl-current">Plan: <b>' + esc(S.planMeta.title) + '</b> \u00b7 ' + esc(visName(S.planMeta.visibility)) + (S.planMeta.canEdit ? '' : ' \u00b7 view only, saving creates your own copy') + ' <button type="button" class="pl-link" data-new-plan>Start new</button></p>' : '') +
 				'<p class="muted pl-hint">Your plan saves on this device automatically.</p></div>';
 			if (D.user.loggedIn) html += '<div class="pl-sec"><div class="pl-sec-h"><h3>Saved plans</h3><button type="button" class="pl-link" data-load-plans>Load</button></div><div class="pl-saved" data-saved><p class="muted">Load your plans and your team\u2019s plans for this map.</p></div></div>';
 		}
-		html += '<div class="pl-sec pl-keys"><h4>Controls</h4><p class="muted">Drag to pan \u00b7 scroll or pinch to zoom \u00b7 double-click to zoom in \u00b7 drag icons to move them \u00b7 keys V R E S I T N X pick tools \u00b7 [ and ] change step \u00b7 Ctrl+Z undo \u00b7 0 resets the view</p></div>';
+		html += '<div class="pl-keys">' + fold('keys', 'Controls', '<p class="muted">Drag to pan \u00b7 scroll or pinch to zoom \u00b7 double-click to zoom in \u00b7 drag icons to move them \u00b7 keys V R E S I T N X pick tools \u00b7 [ and ] change step \u00b7 Ctrl+Z undo \u00b7 0 resets the view</p>') + '</div>';
 		paneEl('plan').innerHTML = html;
 		syncToolUI();
 	}
@@ -1269,7 +1279,7 @@
 			u.hash = '';
 			history.replaceState(null, '', u.toString());
 		}
-		renderAll(); renderPanels(); renderSteps();
+		renderAll(); renderPanels(); renderSteps(); setShow(false);
 		if (S.brief) { renderBrief(); frameStep(); }
 	}
 
@@ -1346,7 +1356,7 @@
 	function setBrief(on) {
 		S.brief = !!on;
 		root.classList.toggle('is-brief', S.brief);
-		syncCoBar();
+		setShow(false); syncCoBar();
 		root.classList.remove('panel-open');
 		closePop(); setTool('pan');
 		var u = new URL(location.href);
@@ -1380,9 +1390,9 @@
 	panel.addEventListener('click', function (e) {
 		var b = e.target.closest('button,a');
 		if (!b || !panel.contains(b)) return;
-		if (b.classList.contains('pl-grab')) { root.classList.toggle('panel-open'); return; }
+		if (b.classList.contains('pl-grab')) { setShow(false); root.classList.toggle('panel-open'); return; }
 		if (b.hasAttribute('data-mode')) { setMode(b.getAttribute('data-mode')); return; }
-		if (b.hasAttribute('data-tab')) { setTab(b.getAttribute('data-tab')); root.classList.add('panel-open'); return; }
+		if (b.hasAttribute('data-tab')) { setTab(b.getAttribute('data-tab')); setShow(false); root.classList.add('panel-open'); return; }
 		if (b.hasAttribute('data-tool')) { setTool(b.getAttribute('data-tool')); return; }
 		if (b.hasAttribute('data-role')) { S.role = b.getAttribute('data-role'); if (S.tool !== 'route' && S.tool !== 'icon') setTool('route'); syncToolUI(); return; }
 		if (b.hasAttribute('data-icon')) { S.icon = b.getAttribute('data-icon'); setTool('icon'); return; }
@@ -1451,12 +1461,6 @@
 	});
 	panel.addEventListener('change', function (e) {
 		var t = e.target;
-		if (t.hasAttribute('data-layer')) {
-			var lk = t.getAttribute('data-layer');
-			S.layers[lk] = t.checked; renderAll();
-			if (PREF_LAYERS.indexOf(lk) >= 0) saveLayerPrefs();
-			return;
-		}
 		if (t.hasAttribute('data-map-switch')) { location.href = t.value + '?mode=' + S.mode; return; }
 		if (t.hasAttribute('data-edit-intel')) {
 			if (!t.checked && S.intelDirty && !window.confirm('Discard unpublished intel changes?')) { t.checked = true; return; }

@@ -6,7 +6,11 @@
    "items": [
     {
      "area": "Site",
-     "text": "New look and layout. Pick a hill, bomb site or Spike spot on the home page or Match Night and see what each player does there. On a phone, the main pages are in a bar at the bottom. Pages load faster, and loadouts are now refreshed by hand."
+     "text": "New look and a shorter menu: Match, Maps, Loadouts, Log and Roles. Match is now the home page, with your squad in it: pick a hill, bomb site or Spike spot, and tap a player for the full job and class. Bomb sites and saved plans are under Maps, and Warzone is under Loadouts. Old links still work."
+    },
+    {
+     "area": "Maps",
+     "text": "The planner is simpler. One Show button turns callouts, spawns, paths and setups on or off, and the drawing tools are under Draw. On a phone, pinch to zoom."
     },
     {
      "area": "Loadouts",

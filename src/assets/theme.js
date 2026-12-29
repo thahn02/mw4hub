@@ -8,16 +8,6 @@
 	window.addEventListener('scroll', onScroll, { passive: true });
 	onScroll();
 
-	var toggle = document.querySelector('.nav-toggle');
-	var mobile = document.getElementById('mobile-nav');
-	if (toggle && mobile) {
-		toggle.addEventListener('click', function () {
-			var open = toggle.getAttribute('aria-expanded') === 'true';
-			toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
-			mobile.hidden = open;
-		});
-	}
-
 	var els = document.querySelectorAll('.reveal');
 	if ('IntersectionObserver' in window && els.length) {
 		var io = new IntersectionObserver(function (entries) {

@@ -74,8 +74,17 @@ function copyDir(from, to) {
 }
 const jsonForScript = (o) => JSON.stringify(o).replace(/</g, '\\u003C').replace(/>/g, '\\u003E').replace(/&/g, '\\u0026');
 
-const NAV = [['maps', 'Maps'], ['match', 'Match Night'], ['ranked-loadouts', 'Loadouts'], ['bomb-sites', 'Bomb Sites'], ['roles', 'Roles'], ['squad', 'Squad'], ['log', 'Match Log'], ['my-plans', 'My Plans'], ['warzone', 'Warzone']];
-const TABS = [['maps', 'Maps', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>'], ['match', 'Match', '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>'], ['ranked-loadouts', 'Loadouts', '<path d="M3 9h18v4h-8l-2 5H7l1-5H3z"/>'], ['log', 'Log', '<path d="M5 20v-9M12 20V4M19 20v-6"/>']];
+// The five places in the menu; the same five sit in the phone's bottom bar. Other pages belong to one of them (o.active).
+const NAV = [
+	['match', 'Match', '<path d="M5 21V4h13l-3 4.5 3 4.5H5"/>', ''],
+	['maps', 'Maps', '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>', 'maps'],
+	['loadouts', 'Loadouts', '<path d="M3 9h18v4h-8l-2 5H7l1-5H3z"/>', 'ranked-loadouts'],
+	['log', 'Log', '<path d="M5 20v-9M12 20V4M19 20v-6"/>', 'log'],
+	['roles', 'Roles', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.8M18 14.6c1.9.9 3 2.8 3 5.4"/>', 'roles'],
+];
+// Pages that share a menu item are tabs of each other.
+const SECTION_TABS = { maps: [['maps', 'Maps'], ['bomb-sites', 'Bomb sites'], ['my-plans', 'My plans']] };
+const sectionTabs = (key, slug) => '<nav class="seg sec-tabs" aria-label="In this section">' + SECTION_TABS[key].map(([s, label]) => '<a href="../' + s + '/"' + (s === slug ? ' class="is-on" aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>\n';
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffc857" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="#ffc857" stroke="none"/></svg>';
 const ICO = {
 	map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -95,10 +104,7 @@ function layout(o) {
 	const r = o.base !== undefined ? o.base : up(o.depth);
 	const url = (slug) => (slug ? r + slug + '/' : r);
 	const css = ['hub.css'].concat(o.planner ? ['planner.css'] : [], ['theme.css']);
-	const nav = (cls) => NAV.map(([slug, label]) => {
-		const on = o.active === slug;
-		return '<li><a href="' + url(slug) + '" class="' + (on ? 'is-active' : '') + '"' + (on && cls ? ' aria-current="page"' : '') + '>' + esc(label) + '</a></li>';
-	}).join('');
+	const on = (key) => (o.active === key ? ' class="is-active" aria-current="page"' : '');
 	const brand = '<span class="brand-mark">' + LOGO + '</span><span class="brand-word">MW4<span>HUB</span></span>';
 	return '<!doctype html>\n<html lang="en-US" class="no-js">\n<head>\n<meta charset="UTF-8">\n' +
 		'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0e131a">\n<meta name="color-scheme" content="dark">\n' +
@@ -109,29 +115,30 @@ function layout(o) {
 		['saira-latin-400-normal', 'saira-semi-condensed-latin-700-normal'].map((f) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + r + 'assets/fonts/' + f + '.woff2">').join('\n') + '\n' + css.map((f) => '<link rel="stylesheet" href="' + r + 'assets/' + f + '?v=' + assetVer(f) + '">').join('\n') + '\n</head>\n' +
 		'<body class="' + esc(o.bodyClass || '') + '">\n<a class="skip-link" href="#main">Skip to content</a>\n' +
 		'<header class="site-header" id="top">\n\t<div class="header-inner">\n\t\t<a class="brand" href="' + url('') + '" aria-label="MW4 Hub home">' + brand + '</a>\n' +
-		'\t\t<nav class="main-nav" aria-label="Primary"><ul>' + nav(true) + '</ul></nav>\n' +
-		'\t\t<nav class="rail-maps" aria-label="Ranked maps"><p>Ranked maps</p>' + maps.map((m) => '<a href="' + r + 'maps/' + m.slug + '/"' + (o.map === m.slug ? ' class="is-active" aria-current="page"' : '') + '><img src="' + r + 'images/thumbs/' + m.slug + '.webp" alt="" width="48" height="27" loading="lazy" decoding="async">' + esc(m.name) + '</a>').join('') + '</nav>\n' +
-		'\t\t<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu"><span></span><span></span></button>\n\t</div>\n' +
-		'\t<div class="mobile-nav" id="mobile-nav" hidden><ul>' + nav(false) + '</ul></div>\n</header>\n' +
-		'<nav class="tabbar" aria-label="Main sections">' + TABS.map(([slug, label, p]) => '<a href="' + url(slug) + '"' + (o.active === slug ? ' class="is-active" aria-current="page"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' + label + '</a>').join('') + '</nav>\n' +
+		'\t\t<nav class="main-nav" aria-label="Primary"><ul>' + NAV.map(([key, label, , slug]) => '<li><a href="' + url(slug) + '"' + on(key) + '>' + label + '</a></li>').join('') + '</ul></nav>\n' +
+		// The map list shows only where picking a map does something: on Match it switches the board, in Maps it opens the planner.
+		(o.active === 'match' || o.active === 'maps' ? '\t\t<nav class="rail-maps" aria-label="Ranked maps">' + maps.map((m) => '<a href="' + (o.active === 'match' ? r + '?map=' + m.slug + '" data-rail-map="' + m.slug : r + 'maps/' + m.slug + '/') + '"' + (o.map === m.slug ? ' class="is-active" aria-current="page"' : '') + '><img src="' + r + 'images/thumbs/' + m.slug + '.webp" alt="" width="48" height="27" loading="lazy" decoding="async">' + esc(m.name) + '</a>').join('') + '</nav>\n' : '') +
+		'\t</div>\n</header>\n' +
+		'<nav class="tabbar" aria-label="Main sections">' + NAV.map(([key, label, p, slug]) => '<a href="' + url(slug) + '"' + on(key) + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' + label + '</a>').join('') + '</nav>\n' +
 		'<main id="main" class="site-main">\n' + o.content + '\n</main>\n' +
-		'<footer class="site-footer"><div class="container"><p><a href="' + url('credits') + '">Sources &amp; Credits</a></p><p class="disclaimer">MW4 Hub is an independent fan site. It is not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc. Map imagery and game data belong to their respective owners.</p></div></footer>\n' +
+		'<footer class="site-footer"><div class="container"><p>' + (lastChange() ? '<a href="' + url('updates') + '">Updated ' + esc(fmtDate(lastChange())) + '</a>' : '') + '<a href="' + url('credits') + '">Sources &amp; credits</a></p><p class="disclaimer">MW4 Hub is an independent fan site. It is not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc. Map imagery and game data belong to their respective owners.</p></div></footer>\n' +
 		'<script>var MW4HUB = {"rest":"","nonce":""};</script>\n' +
 		'<script src="' + r + 'assets/hub.js?v=' + assetVer('hub.js') + '" defer></script>\n' +
 		'<script src="' + r + 'assets/theme.js?v=' + assetVer('theme.js') + '" defer></script>\n' +
 		(o.scripts || []).map((f) => '<script src="' + r + 'assets/' + f + '?v=' + assetVer(f) + '"' + (f === 'planner.js' ? '' : ' defer') + '></script>\n').join('') +
 		'</body>\n</html>\n';
 }
+const lastChange = () => (changelog.entries || []).map((e) => e.date).sort().pop() || '';
 function pageHero(p) {
 	return '<section class="page-hero">\n\t<div class="container">\n' +
 		'\t\t<h1>' + esc(p.title) + '</h1>\n' +
-		(p.lead ? '\t\t<p class="lead">' + esc(p.lead) + '</p>\n' : '') + '\t</div>\n</section>\n';
+		(p.lead && !p.quiet ? '\t\t<p class="lead">' + esc(p.lead) + '</p>\n' : '') + '\t</div>\n</section>\n';
 }
 function standardPage(slug, body, extra) {
 	const p = pages[slug];
 	return layout(Object.assign({
-		depth: 1, active: slug, title: p.title + ' \u2013 ' + site.name, description: p.lead,
-		content: pageHero(p) + '<div class="container">\n\t<div class="entry-content">\n' + body + '\n\t</div>\n</div>',
+		depth: 1, active: slug, title: (p.tab || p.title) + ' \u2013 ' + site.name, description: p.lead,
+		content: pageHero(p) + '<div class="container">\n\t<div class="entry-content">\n' + ((extra || {}).tabs ? sectionTabs(extra.tabs, slug) : '') + body + '\n\t</div>\n</div>',
 	}, extra || {}));
 }
 
@@ -375,13 +382,16 @@ function presetScreen() {
 		'<div class="cls-srcs"><span class="lo-date">Classes checked in game ' + esc(fmtDate(P.checked)) + ' by COD Central</span>' + srcLinks(P.sources) + '</div></div>';
 	return h + '</div>';
 }
+// One row of tabs for the Loadouts section. The first ones switch panels on the Loadouts page; Warzone is its own page.
+function loadoutTabs(r, on) {
+	const tabs = (presets.active ? [['presets', 'Preseason']] : []).concat([['loadouts', presets.active ? 'CMG' : 'Loadouts'], ['rules', 'Rules']]);
+	return '<div class="seg" role="tablist" data-seg>' + tabs.map(([k, label], i) => (on ? '<a href="' + r + '#' + k + '" data-to="' + k + '">' + label + '</a>' : '<button type="button" role="tab" data-tab="' + k + '"' + (i ? '' : ' class="is-on"') + ' aria-selected="' + !i + '">' + label + '</button>')).join('') +
+		'<a href="../warzone/"' + (on ? ' class="is-on" aria-current="page"' : '') + '>Warzone</a></div>';
+}
 function rankedLoadouts() {
 	const lastChange = (rules.cmg.changes[0] || {}).date;
 	let h = '<div class="lo-app cls-app" data-lo-app data-checked="' + esc(classData.updated) + '" data-max-age="' + MAX_AGE.classes + '">';
-	h += '<div class="lo-toolbar"><div class="seg" role="tablist" data-seg>' +
-		(presets.active ? '<button type="button" role="tab" data-tab="presets" class="is-on" aria-selected="true">Preseason<span class="tx"> classes</span></button>' : '') +
-		'<button type="button" role="tab" data-tab="loadouts"' + (presets.active ? ' aria-selected="false"' : ' class="is-on" aria-selected="true"') + '>' + (presets.active ? 'CMG &amp; custom' : 'Loadouts') + ' <span class="n">' + liveBuilds.length + '</span></button>' +
-		'<button type="button" role="tab" data-tab="rules" aria-selected="false">Rules<span class="tx"> &amp; bans</span></button></div>' +
+	h += '<div class="lo-toolbar">' + loadoutTabs('../ranked-loadouts/', '') +
 		'<span class="ld-checked">Checked <b data-ago="' + esc(classData.updated) + '">' + esc(fmtDate(classData.updated)) + '</b></span></div>';
 	if (presets.active) h += '<section data-panel="presets">' + presetScreen() + '</section>';
 	h += '<section data-panel="loadouts"' + (presets.active ? ' hidden' : '') + '>' + (presets.active ? '<p class="lo-note">For CMG Arena and custom matches, where you can build your own class. These cannot be used in Ranked Preseason.</p>' : '') + loadoutScreen() +
@@ -443,9 +453,9 @@ function warzone(r) {
 	const wzChecked = wz.map((d) => d.verified).sort().pop() || '';
 	const long = wz.find((d) => d.tier === 'S' && d.category === 'Long Range');
 	const close = wz.find((d) => d.tier === 'S' && d.category === 'Close Range');
-	let h = '<div class="lo-app" data-lo-app data-checked="' + esc(wzChecked) + '" data-max-age="' + MAX_AGE.warzone + '">' +
-		'<div class="lo-toolbar"><div class="seg" role="tablist" data-seg><button type="button" role="tab" data-tab="meta" class="is-on" aria-selected="true">Meta loadouts <span>' + wz.length + '</span></button><button type="button" role="tab" data-tab="maps" aria-selected="false">Newest maps <span>' + wzmaps.length + '</span></button></div>' +
-		'<span class="ld-checked">Checked <b data-ago="' + esc(wzChecked) + '">' + esc(fmtDate(wzChecked)) + '</b></span></div><section data-panel="meta">';
+	let h = '<div class="lo-toolbar">' + loadoutTabs('../ranked-loadouts/', 'warzone').replace(' data-seg', '') + '<span class="ld-checked">Checked <b data-ago="' + esc(wzChecked) + '">' + esc(fmtDate(wzChecked)) + '</b></span></div><div class="lo-app" data-lo-app data-checked="' + esc(wzChecked) + '" data-max-age="' + MAX_AGE.warzone + '">' +
+		'<div class="lo-sub"><div class="seg" role="tablist" data-seg><button type="button" role="tab" data-tab="meta" class="is-on" aria-selected="true">Meta loadouts <span>' + wz.length + '</span></button><button type="button" role="tab" data-tab="maps" aria-selected="false">Newest maps <span>' + wzmaps.length + '</span></button></div>' +
+		'</div><section data-panel="meta">';
 	if (long && close) h += '<div class="wz-pair card"><span class="eyebrow">Meta pairing</span><div class="wz-pair-row"><div><b>' + esc(long.weapon) + '</b><span class="muted">Long range primary</span></div><span class="wz-plus">+</span><div><b>' + esc(close.weapon) + '</b><span class="muted">Close range secondary</span></div></div></div>';
 	h += wz.length ? warzoneScreen(wz) : '<p class="lo-empty muted">No Warzone builds have been re-checked in the last ' + MAX_AGE.warzone + ' days, so none are shown.</p>';
 	h += '<p class="lo-note wz-note">Tiers combine the rankings from wzstats.gg and warzoneloadout.games: weapons rated highly on both rank highest, and each weapon shows its tier on each site. Where the two sites build a gun differently you get both builds.</p>';
@@ -462,13 +472,8 @@ function warzone(r) {
 function mapsGrid(r) {
 	if (!maps.length) return '<p class="muted">Maps are being added.</p>';
 	return '<div class="map-grid">' + maps.map((m) => {
-		const hills = ((m.hp && m.hp.hills) || []).length;
-		let h = '<a class="map-card card reveal" href="' + r + 'maps/' + m.slug + '/"><div class="map-thumb">' + (m.hero ? '<img src="' + r + esc(m.hero) + '" alt="" loading="lazy" decoding="async">' : '') + '<span class="map-loc chip">' + esc(m.location || '') + '</span></div>';
-		h += '<div class="map-body"><h3>' + esc(m.name) + '</h3><div class="map-tags">';
-		if (has(m, 'hp')) h += '<span class="chip chip-brass">Hardpoint \u00b7 ' + hills + ' hills</span>';
-		if (has(m, 'snd')) h += '<span class="chip chip-red">S&amp;D \u00b7 A / B</span>';
-		if (has(m, 'hj')) h += '<span class="chip chip-sage">Hijack</span>';
-		return h + '</div></div></a>';
+		let h = '<a class="map-card card reveal" href="' + r + 'maps/' + m.slug + '/"><div class="map-thumb">' + (m.hero ? '<img src="' + r + esc(m.hero) + '" alt="" loading="lazy" decoding="async">' : '') + '</div>';
+		return h + '<div class="map-body"><h3>' + esc(m.name) + '</h3><p>' + m.modes.map((k) => (k === 'snd' ? 'S&amp;D' : esc(MODE_NAMES[k]))).join(', ') + '</p></div></a>';
 	}).join('') + '</div>';
 }
 function rolesBlock(compact) {
@@ -593,18 +598,15 @@ function credits() {
 }
 function myPlans() {
 	return '<div class="plans" data-local-plans>' +
-		'<div class="card card-pad team-card"><div><span class="eyebrow">How saving works</span><h3>Plans save on this device</h3><p class="muted">Every plan you draw in the map planner is kept in this browser automatically. To send one to your squad, open it and use Copy link or Export image. Team boards with sign-in are planned.</p></div>' +
-		'<div class="hero-actions" style="margin-top:0"><a class="btn btn-primary" href="../maps/">Open the map planner</a></div></div>' +
-		'<section class="plans-list"><h3>My plans <span class="muted" data-plan-count>0</span></h3><div class="plans-rows" data-plan-rows><p class="muted">Nothing saved yet. Open a map and draw your plan; it is saved here as you go.</p></div></section>' +
+		'<section class="plans-list"><h3>Saved plans <span class="muted" data-plan-count>0</span></h3><div class="plans-rows" data-plan-rows><p class="muted">Nothing saved yet. Open a map and draw your plan; it is saved here as you go.</p></div><p class="muted">Plans are kept in this browser. Use Copy link to send one to your squad.</p></section>' +
 		'</div>\n<script type="application/json" id="mw4-maps">' + jsonForScript(maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes }))) + '</script>';
 }
 // ---------- what changed (data/changelog.json; each refresh adds an entry) ----------
 function whatChanged() {
-	const entries = (changelog.entries || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+	const entries = (changelog.entries || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12);
 	if (!entries.length) return '';
 	const row = (e) => '<li><time datetime="' + esc(e.date) + '">' + esc(fmtDate(e.date)) + '</time><ul>' + (e.items || []).map((it) => '<li><span class="chip chg-' + esc(String(it.area || 'site').toLowerCase()) + '">' + esc(it.area || 'Site') + '</span>' + esc(it.text) + '</li>').join('') + '</ul></li>';
-	return '<section class="chg card"><div class="chg-head"><h2>What changed</h2><p class="muted">Last refreshed <span data-ago="' + esc(entries[0].date) + '">' + esc(fmtDate(entries[0].date)) + '</span></p></div><ol class="chg-list">' + row(Object.assign({}, entries[0], { items: entries[0].items.slice(0, 3) })) + '</ol>' +
-		(entries.length > 1 || entries[0].items.length > 3 ? '<details><summary>All changes</summary><ol class="chg-list">' + [Object.assign({}, entries[0], { items: entries[0].items.slice(3) })].concat(entries.slice(1)).filter((e) => e.items.length).map(row).join('') + '</ol></details>' : '') + '</section>';
+	return '<section class="chg card"><ol class="chg-list">' + entries.map(row).join('') + '</ol></section>';
 }
 // ---------- squad and match night (rendered in the browser by squad.js from this data; player names never leave the device) ----------
 const MODE_NAMES = { hp: 'Hardpoint', snd: 'Search & Destroy', hj: 'Hijack' };
@@ -626,13 +628,16 @@ function teamData() {
 	};
 }
 const teamDataScript = () => '\n<script type="application/json" id="mw4-team-data">' + jsonForScript(teamData()) + '</script>';
-function squadPage() {
-	return '<div class="sq" data-squad><noscript><p class="muted">Turn on JavaScript to set up your squad.</p></noscript></div>' + teamDataScript();
+// The Match page is the home page: the map board plus the squad editor in a window (both drawn by squad.js).
+function matchPage() {
+	return '<div class="container home-board"><h1 class="sr">MW4 Hub</h1><div class="bd" data-board><noscript><p class="muted">Turn on JavaScript for the map board, or open <a href="./maps/">Maps</a>.</p></noscript></div><p class="install muted" data-install hidden></p></div>' +
+		'<dialog class="ph sq-dlg" data-squad-dialog aria-labelledby="sq-title"><div class="ph-head"><h2 id="sq-title">Your squad</h2><button type="button" class="btn btn-sm" data-dlg-close>Close</button></div><div data-squad></div></dialog>' + teamDataScript();
 }
-function boardMount(kind) {
-	return '<div class="bd" data-board="' + kind + '"><noscript><p class="muted">Turn on JavaScript for the map board, or open <a href="' + (kind === 'home' ? './' : '../') + 'maps/">Maps</a>.</p></noscript></div>';
+// Addresses from before the Match page took over Match Night and Squad. The map, mode and any squad in the link carry over.
+function movedPage(hash) {
+	return '<!doctype html>\n<html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>' + esc(site.name) + '</title>' +
+		'<script>location.replace("../" + location.search + (location.hash || "' + hash + '"));</script><noscript><meta http-equiv="refresh" content="0;url=../"></noscript></head><body style="background:#0e131a;color:#dce5ef"><p>This page moved. <a href="../" style="color:#fff">Open Match</a></p></body></html>\n';
 }
-function matchPage() { return boardMount('match') + teamDataScript(); }
 function logPage() {
 	return '<div class="lg" data-log><noscript><p class="muted">Turn on JavaScript to use the match log.</p></noscript></div>\n<script type="application/json" id="mw4-log-data">' + jsonForScript({ modes: MODE_NAMES, maps: maps.map((m) => ({ slug: m.slug, name: m.name, modes: m.modes })) }) + '</script>';
 }
@@ -688,10 +693,6 @@ function bombSites(r) {
 	}
 	return h + '</div>';
 }
-function home() {
-	return '<div class="container home-board"><h1 class="sr">MW4 Hub</h1>' + boardMount('home') + whatChanged() + '<p class="install muted" data-install hidden></p></div>' + teamDataScript();
-}
-
 // ---------- build ----------
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -714,23 +715,24 @@ for (const f of used) {
 for (const f of ['CNAME', 'robots.txt']) if (fs.existsSync(path.join(SRC, f))) fs.copyFileSync(path.join(SRC, f), path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
-write('index.html', layout({ depth: 0, bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: home(), scripts: ['squad.js'] }));
-write('maps/index.html', standardPage('maps', mapsGrid('../')));
-write('bomb-sites/index.html', standardPage('bomb-sites', bombSites('../')));
-write('ranked-loadouts/index.html', standardPage('ranked-loadouts', rankedLoadouts()));
-write('warzone/index.html', standardPage('warzone', warzone('../')));
+write('index.html', layout({ depth: 0, active: 'match', bodyClass: 'home', title: site.name + ' \u2013 ' + site.tagline, description: site.tagline, content: matchPage(), scripts: ['squad.js'] }));
+write('maps/index.html', standardPage('maps', mapsGrid('../'), { tabs: 'maps' }));
+write('bomb-sites/index.html', standardPage('bomb-sites', bombSites('../'), { active: 'maps', tabs: 'maps' }));
+write('ranked-loadouts/index.html', standardPage('ranked-loadouts', rankedLoadouts(), { active: 'loadouts' }));
+write('warzone/index.html', standardPage('warzone', warzone('../'), { active: 'loadouts' }));
 write('roles/index.html', standardPage('roles', rolesGuide()));
-write('my-plans/index.html', standardPage('my-plans', myPlans(), { scripts: ['plans-local.js'] }));
+write('my-plans/index.html', standardPage('my-plans', myPlans(), { active: 'maps', tabs: 'maps', scripts: ['plans-local.js'] }));
 write('credits/index.html', standardPage('credits', credits()));
+write('updates/index.html', standardPage('updates', whatChanged()));
 // Installable on a phone: manifest and a small offline fallback. The service worker always asks the network
 // first, so a visitor who is online never sees an old copy; the cache is only used when there is no connection.
 write('manifest.webmanifest', JSON.stringify({
 	name: site.name, short_name: site.name, description: site.tagline, start_url: './?source=app', scope: './', display: 'standalone', background_color: '#0e131a', theme_color: '#0e131a',
 	icons: [{ src: 'images/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'images/icons/icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'images/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
-	shortcuts: [{ name: 'Match Night', url: './match/' }, { name: 'Maps', url: './maps/' }, { name: 'Loadouts', url: './ranked-loadouts/' }],
+	shortcuts: [{ name: 'Match', url: './' }, { name: 'Maps', url: './maps/' }, { name: 'Loadouts', url: './ranked-loadouts/' }],
 }, null, 1));
 write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only read when the network fails. */\n" +
-	"var CACHE = 'mw4hub-v2';\n" +
+	"var CACHE = 'mw4hub-v3';\n" +
 	"self.addEventListener('install', function () { self.skipWaiting(); });\n" +
 	"self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });\n" +
 	"self.addEventListener('fetch', function (e) {\n" +
@@ -741,9 +743,9 @@ write('sw.js', "/* MW4 Hub offline fallback. Network first; the cache is only re
 	"\t\treturn res;\n" +
 	"\t}).catch(function () { return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) { return hit || Response.error(); }); }));\n" +
 	"});\n");
-write('match/index.html', standardPage('match', matchPage(), { scripts: ['squad.js'] }));
+write('match/index.html', movedPage(''));
 write('log/index.html', standardPage('log', logPage(), { scripts: ['log.js'] }));
-write('squad/index.html', standardPage('squad', squadPage(), { scripts: ['squad.js'] }));
+write('squad/index.html', movedPage('#squad'));
 for (const m of maps) {
 	write('maps/' + m.slug + '/index.html', layout({
 		depth: 2, active: 'maps', map: m.slug, bodyClass: 'is-planner', planner: true, scripts: ['planner.js'],

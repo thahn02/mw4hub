@@ -1,4 +1,4 @@
-/* MW4 Hub - Squad and Match Night. Player names are kept in this browser (localStorage) and travel only inside a
+/* MW4 Hub - the Match page: map board and squad editor. Player names are kept in this browser (localStorage) and travel only inside a
    squad link the user chooses to share; they are never part of the published site. */
 (function () {
 	'use strict';
@@ -60,104 +60,69 @@
 		if (!m) return null;
 		try { var s = cleanSquad(JSON.parse(b64d(m[1]))); return named(s).length ? s : null; } catch (e) { return null; }
 	}
-	function plans() {
-		var out = [];
-		D.maps.forEach(function (m) {
-			m.modes.forEach(function (mode) {
-				var items = ls('mw4hub:' + m.slug + ':' + mode, []);
-				if (Array.isArray(items) && items.length) out.push({ map: m, mode: mode, items: items });
-			});
-		});
-		return out;
-	}
-	function mapUrl(slug, mode, brief) { return '../maps/' + slug + '/?mode=' + mode + (brief ? '&view=brief' : ''); }
-	function classHtml(r) {
-		var ps = r.presets, out = '';
-		if (ps) out = '<div class="sq-class"><span class="sq-k">Preseason class</span><div class="sq-guns">' + [['hp', 'Hardpoint and Hijack'], ['snd', 'S&D']].map(function (m) {
-			var p = ps[m[0]];
-			return p ? '<a class="chip chip-brass" href="../ranked-loadouts/#' + esc(p.pick.id) + '">' + esc(m[1]) + ': class ' + p.pick.n + ', ' + esc(p.pick.label) + '</a>' : '';
-		}).join('') + '</div></div>';
-		if (!r.cls || (ps && !r.cls.builds.length)) return out;
-		return out + '<div class="sq-class"><span class="sq-k">' + (ps ? 'CMG and custom class' : 'Class') + '</span><div class="sq-guns">' +
-			(r.cls.builds.length ? r.cls.builds.map(function (b) { return '<a class="chip chip-brass" href="../ranked-loadouts/#' + esc(b.id) + '">' + esc(b.weapon) + ' · ' + esc(b.label) + '</a>'; }).join('') : '<span class="muted">' + esc(r.cls.guns.join(' or ')) + '</span>') +
-			'</div><p class="sq-kit">' + r.cls.kit.map(function (k) { return '<span><i>' + esc(k[0]) + '</i> ' + esc(k[1]) + '</span>'; }).join('') + '</p></div>';
-	}
-	function badge(r) { return '<span class="role-badge" style="--role:' + esc(r.color) + '">' + esc(r.short) + '</span>'; }
-
-	// ---------- squad page ----------
-	var sq = document.querySelector('[data-squad]');
-	if (sq) {
-		var squad = readSquad(), incoming = sharedSquad(), openMode = {};
-		if (incoming && !named(squad).length) { squad = incoming; saveSquad(squad); incoming = null; history.replaceState(null, '', location.pathname); }
-		if (!squad.players.length) squad.players = D.roles.map(function (r) { return { n: '', r: r.key }; });
-
-		var renderSquad = function (keepFocus) {
-			var all = plans();
+	// ---------- the squad editor: a window on the Match page ----------
+	var bd = document.querySelector('[data-board]'), dlg = document.querySelector('[data-squad-dialog]'), sq = document.querySelector('[data-squad]'), renderBoard = function () {};
+	if (dlg && sq) {
+		var squad = readSquad(), incoming = null;
+		var fillRows = function () { if (!squad.players.length) squad.players = D.roles.map(function (r) { return { n: '', r: r.key }; }); };
+		var changed = function () { saveSquad(squad); renderBoard(); var b = sq.querySelector('[data-sq-share]'); if (b) b.disabled = !named(squad).length; };
+		var renderSquad = function () {
 			var h = '';
-			if (incoming) {
-				h += '<div class="lo-stale sq-incoming"><p><b>This link carries a squad:</b> ' + esc(named(incoming).map(function (p) { return p.n + ' (' + ROLE[p.r].name + ')'; }).join(', ')) + '. You already have one saved on this device.</p><button type="button" class="btn btn-sm" data-sq-use>Use the squad from the link</button></div>';
-			}
-			h += '<div class="card card-pad sq-edit"><div class="sq-edit-head"><div><span class="eyebrow">Your squad</span><h3>Who plays what</h3></div><label class="sq-team"><span class="sq-k">Team name</span><input type="text" maxlength="40" data-sq-name value="' + esc(squad.name) + '" placeholder="Optional"></label></div>' +
-				'<div class="sq-rows">' + squad.players.map(function (p, i) {
-					return '<div class="sq-row" style="--role:' + esc(ROLE[p.r].color) + '"><span class="sq-dot"></span><input type="text" maxlength="24" data-sq-n="' + i + '" value="' + esc(p.n) + '" placeholder="Player ' + (i + 1) + '" aria-label="Player ' + (i + 1) + ' name">' +
-						'<select data-sq-r="' + i + '" aria-label="Player ' + (i + 1) + ' role">' + D.roles.map(function (r) { return '<option value="' + esc(r.key) + '"' + (r.key === p.r ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
-						'<button type="button" class="btn btn-sm btn-ghost" data-sq-del="' + i + '" aria-label="Remove player ' + (i + 1) + '">Remove</button></div>';
-				}).join('') + '</div>' +
-				'<div class="sq-actions">' + (squad.players.length < MAX_PLAYERS ? '<button type="button" class="btn btn-sm" data-sq-add>Add a player</button>' : '') +
-				'<button type="button" class="btn btn-sm btn-primary" data-sq-share' + (named(squad).length ? '' : ' disabled') + '>Copy squad link</button><a class="btn btn-sm" href="../match/">Open Match Night</a></div>' +
-				'<p class="muted sq-hint">Names are saved on this device only. Send the squad link to your players so they see the same line-up; nothing is posted to the site.</p></div>';
-			var cards = named(squad);
-			h += '<div class="grid sq-cards">' + (cards.length ? cards.map(function (p, i) {
-				var r = ROLE[p.r], mode = openMode[i] || 'hp';
-				var mine = all.map(function (pl) { return { pl: pl, n: pl.items.filter(function (it) { return it && it.r === p.r; }).length }; }).filter(function (x) { return x.n; });
-				return '<article class="card sq-card" id="player-' + (i + 1) + '" style="--role:' + esc(r.color) + '"><div class="role-top">' + badge(r) + '<div><h3>' + esc(p.n) + '</h3><span class="muted">' + esc(r.name) + ' · ' + esc(r.tag) + '</span></div></div>' +
-					'<p class="sq-sum">' + esc(r.summary) + '</p>' + classHtml(r) +
-					'<div class="sq-jobs"><div class="lo-tabs" role="tablist">' + Object.keys(D.modes).map(function (m) { return '<button type="button" role="tab" data-sq-mode="' + m + '" data-sq-card="' + i + '" class="' + (m === mode ? 'is-on' : '') + '" aria-selected="' + (m === mode) + '">' + esc(D.modes[m]) + '</button>'; }).join('') + '</div>' +
-					'<ul>' + ((r.jobs[mode] || []).map(function (j) { return '<li>' + esc(j) + '</li>'; }).join('') || '<li class="muted">Nothing written for this mode yet.</li>') + '</ul></div>' +
-					'<div class="sq-plans"><span class="sq-k">Plans with a route for ' + esc(r.name) + '</span>' + (mine.length ? '<ul>' + mine.map(function (x) { return '<li><a href="' + esc(mapUrl(x.pl.map.slug, x.pl.mode, true)) + '">' + esc(x.pl.map.name) + ' · ' + esc(D.modes[x.pl.mode]) + '</a><span class="muted">' + x.n + (x.n === 1 ? ' item' : ' items') + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">None on this device yet. Draw one in the <a href="../maps/">map planner</a> using the ' + esc(r.name) + ' colour.</p>') + '</div>' +
-					'<a class="lo-src" href="../roles/#role-' + esc(r.key) + '">How to play ' + esc(r.name) + '</a></article>';
-			}).join('') : '<p class="muted sq-none">Type a name above and that player gets a card here with their class, their job in each mode and the plans drawn for their role.</p>') + '</div>';
-			var active = document.activeElement, sel = keepFocus && active && active.getAttribute && (active.getAttribute('data-sq-n') !== null ? '[data-sq-n="' + active.getAttribute('data-sq-n') + '"]' : null);
-			var pos = sel ? active.selectionStart : null;
+			if (incoming) h += '<div class="sq-incoming"><p><b>This link carries a squad:</b> ' + esc(named(incoming).map(function (p) { return p.n + ' (' + ROLE[p.r].name + ')'; }).join(', ')) + '. You already have one saved on this device.</p><button type="button" class="btn btn-sm btn-primary" data-sq-use>Use the squad from the link</button></div>';
+			h += '<div class="sq-rows">' + squad.players.map(function (p, i) {
+				return '<div class="sq-row" style="--role:' + esc(ROLE[p.r].color) + '"><span class="sq-dot"></span><input type="text" maxlength="24" data-sq-n="' + i + '" value="' + esc(p.n) + '" placeholder="Player ' + (i + 1) + '" aria-label="Player ' + (i + 1) + ' name">' +
+					'<select data-sq-r="' + i + '" aria-label="Player ' + (i + 1) + ' role">' + D.roles.map(function (r) { return '<option value="' + esc(r.key) + '"' + (r.key === p.r ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select>' +
+					'<button type="button" class="btn btn-sm btn-ghost" data-sq-del="' + i + '" aria-label="Remove player ' + (i + 1) + '" title="Remove">\u2715</button></div>';
+			}).join('') + '</div><label class="sq-team"><span>Team name (optional)</span><input type="text" maxlength="40" data-sq-name value="' + esc(squad.name) + '"></label>' +
+				'<div class="sq-actions"><button type="button" class="btn btn-primary" data-sq-share' + (named(squad).length ? '' : ' disabled') + '>Copy squad link</button>' + (squad.players.length < MAX_PLAYERS ? '<button type="button" class="btn" data-sq-add>Add a player</button>' : '') + '</div>' +
+				'<p class="muted sq-hint">Names are saved on this device only. Send the squad link so your players see the same line-up.</p>';
 			sq.innerHTML = h;
-			if (sel) { var el = sq.querySelector(sel); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { /* ignore */ } } }
 		};
-		var typing = 0;
+		var openSquad = function () { squad = readSquad(); fillRows(); renderSquad(); if (!dlg.open) dlg.showModal(); };
+		var fromLink = function () {
+			var s = sharedSquad();
+			if (s) {
+				history.replaceState(null, '', location.pathname + location.search);
+				if (!named(readSquad()).length) { squad = s; saveSquad(s); renderBoard(); toast('Squad saved to this device'); } else { incoming = s; openSquad(); }
+			} else if (location.hash === '#squad') { history.replaceState(null, '', location.pathname + location.search); openSquad(); }
+		};
 		sq.addEventListener('input', function (e) {
 			var t = e.target;
 			if (t.hasAttribute('data-sq-name')) squad.name = t.value;
 			else if (t.hasAttribute('data-sq-n')) squad.players[+t.getAttribute('data-sq-n')].n = t.value;
 			else return;
-			saveSquad(squad);
-			clearTimeout(typing); typing = setTimeout(function () { renderSquad(true); }, 450);
+			changed();
 		});
 		sq.addEventListener('change', function (e) {
 			var t = e.target;
 			if (!t.hasAttribute('data-sq-r')) return;
 			squad.players[+t.getAttribute('data-sq-r')].r = t.value;
-			saveSquad(squad); renderSquad();
+			t.closest('.sq-row').style.setProperty('--role', ROLE[t.value].color);
+			changed();
 		});
-		sq.addEventListener('click', function (e) {
+		dlg.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
+			if (e.target === dlg) { dlg.close(); return; }
 			if (!b) return;
-			if (b.hasAttribute('data-sq-add')) { squad.players.push({ n: '', r: D.roles[squad.players.length % D.roles.length].key }); saveSquad(squad); renderSquad(); var ins = sq.querySelectorAll('[data-sq-n]'); ins[ins.length - 1].focus(); }
-			else if (b.hasAttribute('data-sq-del')) { squad.players.splice(+b.getAttribute('data-sq-del'), 1); saveSquad(squad); renderSquad(); }
+			if (b.hasAttribute('data-dlg-close')) dlg.close();
+			else if (b.hasAttribute('data-sq-add')) { squad.players.push({ n: '', r: D.roles[squad.players.length % D.roles.length].key }); changed(); renderSquad(); var ins = sq.querySelectorAll('[data-sq-n]'); ins[ins.length - 1].focus(); }
+			else if (b.hasAttribute('data-sq-del')) { squad.players.splice(+b.getAttribute('data-sq-del'), 1); changed(); renderSquad(); }
 			else if (b.hasAttribute('data-sq-share')) copy(squadLink(squad), 'Squad link copied');
-			else if (b.hasAttribute('data-sq-use')) { squad = incoming; incoming = null; saveSquad(squad); history.replaceState(null, '', location.pathname); renderSquad(); toast('Squad saved to this device'); }
-			else if (b.hasAttribute('data-sq-mode')) { openMode[+b.getAttribute('data-sq-card')] = b.getAttribute('data-sq-mode'); renderSquad(); }
+			else if (b.hasAttribute('data-sq-use')) { squad = incoming; incoming = null; changed(); renderSquad(); toast('Squad saved to this device'); }
 		});
-		renderSquad();
+		dlg.addEventListener('close', function () { incoming = null; });
+		document.addEventListener('click', function (e) { if (e.target.closest('[data-open-squad]')) openSquad(); });
+		window.addEventListener('hashchange', fromLink);
 	}
 
-	// ---------- the map board: home page and match night ----------
-	var bd = document.querySelector('[data-board]');
+	// ---------- the map board: the Match page ----------
 	if (bd) {
-		var full = bd.getAttribute('data-board') === 'match', root = full ? '../' : './';
+		var root = './';
 		var q = new URLSearchParams(location.search), savedM = ls(MATCH_KEY, {}) || {}, lastU = ls('mw4hub:last', {}) || {};
 		var findMap = function (slug) { return D.maps.filter(function (m) { return m.slug === slug; })[0]; };
 		// Whatever was open most recently, on the board or in the planner.
 		var recent = (lastU.t || 0) > (savedM.t || 0) ? { map: lastU.slug, mode: lastU.mode } : savedM;
-		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0 };
+		var st = { map: findMap(q.get('map')) || findMap(recent.map) || findMap('lotus') || D.maps[0], mode: q.get('mode') || recent.mode || 'hp', step: 0, open: '' };
 		var ASPECT = 1.28;
 		var planUrl = function (brief) { return root + 'maps/' + st.map.slug + '/?mode=' + st.mode + (brief ? '&view=brief' : ''); };
 		var stepsFor = function (m, mode) {
@@ -182,15 +147,17 @@
 			});
 			return out ? '<svg viewBox="0 0 1000 1000" aria-hidden="true">' + out + '</svg>' : '';
 		};
-		var renderBoard = function () {
+		renderBoard = function () {
 			var m = st.map;
 			if (m.modes.indexOf(st.mode) < 0) st.mode = m.modes[0];
 			var mode = st.mode, steps = stepsFor(m, mode), squad = readSquad(), has = named(squad).length > 0, rules = D.rules[mode] || {};
 			if (st.step >= steps.length) st.step = 0;
 			var step = steps[st.step], plan = ls('mw4hub:' + m.slug + ':' + mode, []);
 			plan = Array.isArray(plan) ? plan : [];
-			var h = '<div class="bd-main"><div class="bd-top"><h2>' + esc(m.name) + '</h2><div class="seg bd-modes" role="tablist" aria-label="Mode">' + m.modes.map(function (k) { return '<button type="button" role="tab" data-bd-mode="' + k + '" class="' + (k === mode ? 'is-on' : '') + '" aria-selected="' + (k === mode) + '">' + esc(D.modes[k]) + '</button>'; }).join('') + '</div>' +
-				'<label class="bd-pick"><span class="sr">Change map</span><select data-bd-map>' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label></div>';
+			// The map's name is the map picker.
+			var h = '<div class="bd-main"><div class="bd-top"><h2 class="mappick"><select data-bd-map aria-label="Map">' + D.maps.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x === m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></h2>' +
+				'<div class="seg bd-modes" role="tablist" aria-label="Mode">' + m.modes.map(function (k) { return '<button type="button" role="tab" data-bd-mode="' + k + '" class="' + (k === mode ? 'is-on' : '') + '" aria-selected="' + (k === mode) + '">' + esc(D.modes[k]) + '</button>'; }).join('') + '</div>' +
+				'<button type="button" class="btn bd-squad" data-open-squad>' + (has ? 'Squad' : 'Add squad') + '</button></div>';
 			h += '<div class="bd-stage"><div class="bd-plane" style="' + plane(m.area) + '"><img src="' + root + esc(m.img) + '" alt="' + esc(m.name + ' map, ' + D.modes[mode]) + '" width="900" height="900" decoding="async">' + planSvg(plan, step) +
 				(mode === 'snd' && m.bomb ? '<span class="bd-dot" style="' + at(m.bomb) + '" title="Bomb spawn"></span>' : '') +
 				(mode === 'hj' ? m.comms.map(function (c, i) { return '<span class="bd-cs" style="' + at(c) + ';--c:' + (i ? '#ff6b4a' : '#4fc3f7') + '" title="Comm Station">CS</span>'; }).join('') : '') +
@@ -198,37 +165,49 @@
 				'</div></div>';
 			h += '<div class="bd-steps" style="--n:' + steps.length + '" role="group" aria-label="Steps">' + steps.map(function (s, i) { return '<button type="button" data-bd-step="' + i + '" class="' + (i === st.step ? 'is-on' : '') + '" aria-pressed="' + (i === st.step) + '"><b>' + esc(s.tag) + '</b>' + (s.name ? '<span>' + esc(s.name) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
 			h += '<aside class="bd-side"><div class="bd-now"><h3>' + esc(step.title) + '</h3><p>' + esc(step.sub) + '</p></div><div class="bd-roles">' + D.roles.map(function (r) {
-				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0];
-				return '<div class="bd-role" style="--role:' + esc(r.color) + '"><div class="bd-role-top"><b><i></i>' + (ps.length ? esc(ps.map(function (p) { return p.n; }).join(' & ')) : esc(r.name)) + '</b>' + (ps.length ? '<span>' + esc(r.name) + '</span>' : '') + '</div><p>' + (jobs[0] ? '<em>' + esc(jobs[0].job) + '.</em> ' : '') + esc((jobs[0] && jobs[0].what) || (r.jobs[mode] || [])[0] || r.summary) + '</p>' +
-					(pre ? '<a class="mt-class" href="' + root + 'ranked-loadouts/#' + esc(pre.pick.id) + '">Class ' + pre.pick.n + ', ' + esc(pre.pick.label.replace(/ \u00b7 /g, ', ')) + '</a>' : b ? '<a class="mt-class" href="' + root + 'ranked-loadouts/#' + esc(b.id) + '">' + esc(b.weapon + ', ' + b.label) + '</a>' : '') + '</div>';
-			}).join('') + '</div><div class="bd-acts">' + (full ? '<a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a>' : '<a class="btn btn-primary" href="' + root + 'match/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Start Match Night</a>') +
-				'<a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit your plan' : 'Draw a plan') + '</a><a class="btn bd-full" href="' + esc(planUrl(true)) + '">Full-screen map</a></div>' + (full ? '<p class="bd-note"><a href="' + root + 'squad/">' + (has ? 'Change your squad' : 'Add your players\u2019 names') + '</a></p>' : '') + '</aside>';
-			if (full) {
-				var list = function (xs) { return '<ul>' + xs.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>'; }, coach = (D.coaching[mode] || []).slice(0, 4);
-				var team = ls('mw4hub:' + m.slug + ':team', null), custom = team && Array.isArray(team.callouts) ? team.callouts.length : 0;
-				h += '<div class="bd-more"><section class="card card-pad"><h3>Team rules</h3>' + (coach.length ? list(coach) : '<p class="muted">Hijack is new. See the <a href="../roles/#mode-hj">role guide</a> for the early read.</p>') + '</section>' +
-					'<section class="card card-pad"><h3>' + esc(D.modes[mode]) + ' on ' + esc(m.name) + '</h3>' + (rules.rules ? '<p class="muted">' + esc(rules.rules) + '</p>' : '') + (m.tips.length ? list(m.tips.slice(0, 3)) : '') + '</section>' +
-					'<section class="card card-pad"><h3>Callouts</h3>' + (m.names.length ? '<p class="mt-names">' + m.names.map(function (n) { return '<span class="chip">' + esc(n) + '</span>'; }).join('') + '</p>' : '<p class="muted">The area names are on the map itself.</p>') +
-					(custom ? '<p class="muted">Your team has ' + custom + ' callouts of its own on this map. They show in full screen.</p>' : '') + (m.src ? '<a class="lo-src" href="' + esc(m.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.src.label) + '</a>' : '') + '</section></div>';
-			}
+				var ps = playersFor(squad, r.key), jobs = (rules.jobs || []).filter(function (j) { return j.who.indexOf(r.key) >= 0; }), pre = r.presets && r.presets[mode], b = r.cls && r.cls.builds[0], on = st.open === r.key;
+				var cls = pre ? 'Class ' + pre.pick.n + ', ' + pre.pick.weapon : (b ? b.weapon : '');
+				var link = function (id, text) { return '<a href="' + root + 'ranked-loadouts/#' + esc(id) + '">' + esc(text.replace(/ \u00b7 /g, ', ')) + '</a>'; };
+				return '<div class="bd-role' + (on ? ' is-open' : '') + '" style="--role:' + esc(r.color) + '"><button type="button" data-bd-role="' + esc(r.key) + '" aria-expanded="' + on + '"><span class="bd-who"><i></i><b>' + (ps.length ? esc(ps.map(function (p) { return p.n; }).join(' & ')) : esc(r.name)) + '</b>' + (ps.length ? '<em>' + esc(r.name) + '</em>' : '') + '</span>' +
+					'<span class="bd-job">' + esc(jobs[0] ? jobs[0].job : r.tag) + '</span><span class="bd-cls">' + esc(cls) + '</span></button>' +
+					(on ? '<div class="bd-det"><ul>' + (jobs.length ? jobs.map(function (j) { return '<li><b>' + esc(j.job) + '.</b> ' + esc(j.what) + '</li>'; }).join('') : '<li>' + esc((r.jobs[mode] || [])[0] || r.summary) + '</li>') + '</ul><p>' +
+						(pre ? link(pre.pick.id, 'Class ' + pre.pick.n + ', ' + pre.pick.label) + link(pre.alt.id, 'Or class ' + pre.alt.n + ', ' + pre.alt.label) : '') + (b ? link(b.id, (pre ? 'CMG: ' : '') + b.weapon + ', ' + b.label) : '') +
+						'<a href="' + root + 'roles/#role-' + esc(r.key) + '">How to play ' + esc(r.name) + '</a></p></div>' : '') + '</div>';
+			}).join('') + '</div><div class="bd-acts"><a class="btn btn-primary" href="' + root + 'log/?map=' + esc(m.slug) + '&amp;mode=' + mode + '">Log result</a><a class="btn" href="' + esc(planUrl(false)) + '">' + (plan.length ? 'Edit plan' : 'Draw a plan') + '</a><a class="btn" href="' + esc(planUrl(true)) + '">Full screen</a></div></aside>';
+			var list = function (xs) { return '<ul>' + xs.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>'; }, coach = (D.coaching[mode] || []).slice(0, 4);
+			var team = ls('mw4hub:' + m.slug + ':team', null), custom = team && Array.isArray(team.callouts) ? team.callouts.length : 0;
+			h += '<details class="bd-more"' + (st.more ? ' open' : '') + '><summary>Team rules, map notes and callouts</summary><div><section><h3>Team rules</h3>' + (coach.length ? list(coach) : '<p class="muted">Hijack is new. See the <a href="' + root + 'roles/#mode-hj">role guide</a> for the early read.</p>') + '</section>' +
+				'<section><h3>' + esc(D.modes[mode]) + ' on ' + esc(m.name) + '</h3>' + (rules.rules ? '<p class="muted">' + esc(rules.rules) + '</p>' : '') + (m.tips.length ? list(m.tips.slice(0, 3)) : '') + '</section>' +
+				'<section><h3>Callouts</h3><p class="muted">' + (m.names.length ? esc(m.names.join(', ')) : 'The area names are on the map itself.') + '</p>' +
+				(custom ? '<p class="muted">Your team has ' + custom + ' callouts of its own on this map. They show in full screen.</p>' : '') + (m.src ? '<a class="lo-src" href="' + esc(m.src.url) + '" target="_blank" rel="noopener nofollow">' + esc(m.src.label) + '</a>' : '') + '</section></div></details>';
+			Array.prototype.forEach.call(document.querySelectorAll('[data-rail-map]'), function (a) { var cur = a.getAttribute('data-rail-map') === m.slug; a.classList.toggle('is-active', cur); if (cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 			var f = document.activeElement, sel = null;
-			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
+			if (f && bd.contains(f)) ['data-bd-step', 'data-bd-mode', 'data-bd-map', 'data-bd-role', 'data-open-squad'].forEach(function (k) { if (f.hasAttribute(k)) sel = (f.classList.contains('bd-mk') ? '.bd-mk' : (k === 'data-bd-step' ? '.bd-steps ' : '')) + '[' + k + (f.getAttribute(k) ? '="' + f.getAttribute(k) + '"' : '') + ']'; });
 			bd.innerHTML = h;
 			if (sel) { var again = bd.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
 		};
 		var keep = function () {
 			lsSet(MATCH_KEY, { map: st.map.slug, mode: st.mode, t: Date.now() });
-			if (full) { try { history.replaceState(null, '', '?map=' + encodeURIComponent(st.map.slug) + '&mode=' + st.mode); } catch (e) { /* ignore */ } }
+			try { history.replaceState(null, '', '?map=' + encodeURIComponent(st.map.slug) + '&mode=' + st.mode); } catch (e) { /* ignore */ }
 		};
 		bd.addEventListener('click', function (e) {
 			var b = e.target.closest('button');
 			if (!b) { if (e.target.closest('.bd-stage')) location.href = planUrl(true); return; } // tapping the map itself opens it full screen
+			if (b.hasAttribute('data-bd-role')) { var rk = b.getAttribute('data-bd-role'); st.open = st.open === rk ? '' : rk; renderBoard(); return; }
 			if (b.hasAttribute('data-bd-step')) st.step = +b.getAttribute('data-bd-step');
 			else if (b.hasAttribute('data-bd-mode')) { st.mode = b.getAttribute('data-bd-mode'); st.step = 0; } else return;
 			renderBoard(); keep();
 		});
 		bd.addEventListener('change', function (e) { if (!e.target.hasAttribute('data-bd-map')) return; st.map = findMap(e.target.value) || st.map; st.step = 0; renderBoard(); keep(); });
+		bd.addEventListener('toggle', function (e) { if (e.target.classList.contains('bd-more')) st.more = e.target.open; }, true);
+		// The side menu's maps switch the board in place.
+		document.addEventListener('click', function (e) {
+			var a = e.target.closest('[data-rail-map]');
+			if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			e.preventDefault(); st.map = findMap(a.getAttribute('data-rail-map')) || st.map; st.step = 0; renderBoard(); keep();
+		});
 		renderBoard();
-		if (full) keep();
+		if (q.get('map')) keep();
 	}
+	if (dlg && sq) fromLink();
 })();

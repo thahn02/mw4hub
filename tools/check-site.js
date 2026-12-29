@@ -50,16 +50,20 @@ const server = http.createServer((req, res) => {
 	await go('');
 	expect(await page.locator('.bd-role').count() === 4 && await page.locator('.bd-mk').count() > 0 && await page.locator('.rail-maps a').count() === maps.length, 'home: the map board, four jobs and the map menu');
 	expect(await page.locator('.bd-stage').evaluate((e) => e.querySelector('img').naturalWidth === 900), 'home: the board uses the small map picture');
-	expect(await page.locator('.chg .chg-list > li').count() > 0 && await page.locator('.chg-warn').count() === 0, 'home: what-changed list');
+	expect(await page.locator('.main-nav a').count() === 5 && await page.locator('.bd-det').count() === 0, 'home: five menu items and short cards');
 	expect((await ctx.request.get(base + 'manifest.webmanifest')).status() === 200 && (await ctx.request.get(base + 'sw.js')).status() === 200 && (await ctx.request.get(base + 'images/icons/icon-192.png')).status() === 200, 'install files are published');
+	expect(await page.locator('.bd-top select').evaluate((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 48 >= Math.floor(c.measureText(e.selectedOptions[0].text).width); }), 'home: the map name is not cut off');
 	await shot('home', true);
 	// Every internal link on every top page resolves.
 	const seen = new Set();
-	for (const p of ['', 'maps/', 'match/', 'squad/', 'log/', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
+	for (const p of ['', 'maps/', 'updates/', 'log/', 'bomb-sites/', 'ranked-loadouts/', 'warzone/', 'roles/', 'my-plans/', 'credits/']) {
 		await go(p);
 		for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.href))) if (href.startsWith(base)) seen.add(href.split('#')[0]);
 		await shot(p.replace(/\//g, '') || 'index', true);
 	}
+	await go('updates/'); expect(await page.locator('.chg .chg-list > li').count() > 0, 'what-changed list');
+	for (const u of ['warzone/', 'ranked-loadouts/', 'roles/', 'log/']) { await go(u); expect(await page.locator('.rail-maps').count() === 0 && await page.locator('.main-nav a.is-active').count() === 1, 'no map list here, and one menu item lit'); }
+	await go('ranked-loadouts/#rules'); expect(await page.locator('[data-panel=rules]').isVisible(), 'a link opens the Rules tab'); await page.goto('about:blank');
 	for (const href of seen) { const r = await ctx.request.get(href); if (r.status() !== 200) problems.push('broken link ' + href); }
 
 	await go('ranked-loadouts/');
@@ -78,8 +82,7 @@ const server = http.createServer((req, res) => {
 	// Loadout screen: a list on the left, the picked loadout on the right as slot tiles.
 	// The Loadouts tab carries the number of current classes. When every class has aged out (no source has shown it in use
 	// inside the cut-off) the page says so instead of drawing an empty class screen, and the class checks below are skipped.
-	const hasClasses = (await page.locator('[data-seg] [data-tab=loadouts] span').innerText()).trim() !== '0';
-	const views = await page.locator('.ld-view').count();
+	const views = await page.locator('.ld-view').count(), hasClasses = views > 0;
 	if (!hasClasses) expect(views === 0 && await page.locator('.lo-none').isVisible() && await page.locator('.ld').count() === 0, 'no current classes: the page says so and shows no class screen');
 	else {
 		expect(views > 0 && await page.locator('.ld-view:visible').count() === 1, 'loadout screen shows one loadout at a time');
@@ -130,30 +133,28 @@ const server = http.createServer((req, res) => {
 		await openMap();
 		const all = await n('.pl-svg .co'), det = await n('.pl-svg .co-detail');
 		exc(det >= 15 && all > det, 'detailed callouts are drawn with the main ones (' + det + ' of ' + all + ')');
-		exc((await cp.locator('[data-co-cycle]').innerText()) === 'Callouts: All' && (await cp.locator('[data-co-edit]').innerText()) === 'Edit names', 'on-map callout buttons show');
-		await cp.click('[data-co-cycle]');
-		exc((await cp.locator('[data-co-cycle]').innerText()) === 'Callouts: Main' && await n('.pl-svg .co-detail') === 0 && await n('.pl-svg .co') === all - det, 'Main hides only the detailed callouts');
-		await cp.click('[data-co-cycle]');
-		exc((await cp.locator('[data-co-cycle]').innerText()) === 'Callouts: Off' && await n('.pl-svg .co') === 0, 'Off hides every callout');
-		await openMap();
-		exc(await n('.pl-svg .co') === 0 && (await cp.locator('[data-co-cycle]').innerText()) === 'Callouts: Off', 'the callout choice is remembered');
-		await cp.click('[data-co-cycle]');
-		exc(await n('.pl-svg .co') === all, 'All brings them back');
-		await cp.click('[data-co-edit]');
-		exc((await cp.locator('[data-co-edit]').innerText()) === 'Done', 'Edit names starts editing');
+		const flip = (k) => cp.locator('.pl-show .pl-toggle:has([data-layer=' + k + '])').click();
+		await cp.click('[data-show]'); await flip('detail');
+		exc(await n('.pl-svg .co-detail') === 0 && await n('.pl-svg .co') === all - det, 'detailed callouts switch off on their own');
+		await flip('callouts'); exc(await n('.pl-svg .co') === 0, 'callouts off hides every callout');
+		await openMap(); exc(await n('.pl-svg .co') === 0, 'the callout choice is remembered');
+		await cp.click('[data-show]'); await flip('detail');
+		exc(await n('.pl-svg .co') === all && await cp.locator('.pl-show [data-layer=callouts]').isChecked(), 'detailed callouts bring them all back');
+		await cp.click('.pl-show [data-co-edit]');
+		exc(await cp.locator('.pl-cobar [data-co-edit]').isVisible() && !(await cp.locator('.pl-show').isVisible()), 'Edit callout names starts editing and closes the list');
 		const box = await cp.locator('.pl-svg .co-detail').first().boundingBox();
 		await cp.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 		await cp.fill('.pl-pop-co input', 'Renamed Spot');
 		await cp.keyboard.press('Enter');
 		exc((await cp.locator('.pl-svg').innerHTML()).includes('RENAMED SPOT'), 'a callout can be renamed from the map');
-		await cp.click('[data-co-edit]');
+		await cp.click('.pl-cobar [data-co-edit]');
 		if (SHOTS) await cp.screenshot({ path: path.join(SHOTS, 'callouts.png') });
 		await openMap();
 		exc((await cp.locator('.pl-svg').innerHTML()).includes('RENAMED SPOT') && await n('.pl-svg .co') === all, 'the new name is kept after reload');
 		await cp.evaluate(() => localStorage.setItem('mw4hub:lotus:team', JSON.stringify({ callouts: [{ id: 'c1', s: 'Only One', x: 0.5, y: 0.5, k: 'team' }], spawns: {} })));
 		await openMap();
 		exc(await n('.pl-svg .co') === det + 1, 'a team list saved before gets the detailed callouts added');
-		await cp.click('[data-co-edit]'); await cp.click('[data-co-edit]');
+		await cp.click('[data-show]'); await cp.click('.pl-show [data-co-edit]'); await cp.click('.pl-cobar [data-co-edit]');
 		await openMap();
 		exc(await n('.pl-svg .co') === det + 1, 'and they are not added twice');
 		await cc.close();
@@ -163,28 +164,30 @@ const server = http.createServer((req, res) => {
 		const sc = await browser.newContext({ viewport: { width: 1360, height: 900 } });
 		const sp = await sc.newPage();
 		sp.on('pageerror', (e) => problems.push('squad: error: ' + e.message));
-		await sp.goto(base + 'squad/', { waitUntil: 'networkidle' });
-		expect(await sp.locator('[data-sq-n]').count() === 4 && await sp.locator('.sq-card').count() === 0, 'squad: four empty rows to start');
+		const mapName = () => sp.locator('.bd-top select').evaluate((e) => e.selectedOptions[0].text);
+		await sp.goto(base + 'squad/', { waitUntil: 'networkidle' }); await sp.waitForSelector('dialog[open]');
+		expect(sp.url() === base && await sp.locator('[data-sq-n]').count() === 4, 'the old Squad address opens the squad window on Match');
 		const names = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 		for (let i = 0; i < 4; i++) await sp.fill('[data-sq-n="' + i + '"]', names[i]);
-		await sp.waitForFunction(() => document.querySelectorAll('.sq-card').length === 4);
-		expect((!(hasClasses || PS.active) || await sp.locator('.sq-card .sq-guns a').count() >= 4) && await sp.locator('.sq-card .sq-jobs li').count() >= 8, 'squad: each player card has a class and jobs');
-		await sp.locator('.sq-card').first().locator('[data-sq-mode=snd]').click();
-		expect(await sp.locator('.sq-card').first().locator('[data-sq-mode=snd].is-on').count() === 1, 'squad: mode tabs switch the jobs');
+		expect((await sp.locator('.bd-role').allInnerTexts()).filter((t, i) => t.includes(names[i])).length === 4, 'squad: names show on the cards as you type');
 		await sp.selectOption('[data-sq-r="0"]', 'entry');
-		expect((await sp.locator('.sq-card').first().innerText()).includes('Entry SMG'), 'squad: changing a role updates the card');
-		await sp.reload({ waitUntil: 'networkidle' });
+		expect((await sp.locator('.bd-role:has([data-bd-role=entry])').innerText()).includes('Alpha'), 'squad: changing a role moves the player');
+		await sp.click('[data-dlg-close]'); expect(await sp.locator('dialog[open]').count() === 0, 'squad: the window closes');
+		await sp.reload({ waitUntil: 'networkidle' }); await sp.click('[data-open-squad]');
 		expect(await sp.inputValue('[data-sq-n="2"]') === 'Charlie', 'squad: saved on the device');
-		const link = await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('mw4hub:squad')); const b = new TextEncoder().encode(JSON.stringify(s)); let bin = ''; b.forEach((x) => { bin += String.fromCharCode(x); }); return location.pathname + '#s=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); });
+		const link = await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('mw4hub:squad')); const b = new TextEncoder().encode(JSON.stringify(s)); let bin = ''; b.forEach((x) => { bin += String.fromCharCode(x); }); return location.pathname + 'squad/#s=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); });
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'squad.png'), fullPage: true });
 		// Match Night picks up the squad and the map that was open last.
 		await sp.goto(base + 'maps/' + maps[1].slug + '/', { waitUntil: 'networkidle' });
-		await sp.goto(base + 'match/', { waitUntil: 'networkidle' });
-		expect((await sp.locator('.bd-top h2').innerText()) === maps[1].name, 'match night opens on the map used last');
+		await sp.goto(base, { waitUntil: 'networkidle' });
+		expect((await mapName()) === maps[1].name, 'match night opens on the map used last');
 		expect(await sp.locator('.bd-role').count() === 4 && (await sp.locator('.bd-side').innerText()).includes('Bravo'), 'match night shows the squad against the roles');
-		expect(await sp.locator('.bd-role .mt-class').count() === 4, 'match night links each role to its class');
+		expect((await sp.locator('.bd-cls').allInnerTexts()).every((t) => t.trim()), 'match night names each role\u2019s class');
+		await sp.click('[data-bd-role=flex]'); expect(await sp.locator('.bd-det').count() === 1 && await sp.locator('.bd-det a').count() >= 2, 'tapping a player shows the job, class links and guide');
+		await sp.locator('[data-rail-map]').last().click(); expect((await mapName()) === maps[maps.length - 1].name && await sp.locator('.bd-role').count() === 4 && sp.url().startsWith(base + '?map='), 'the side menu switches the map in place');
 		const other = maps.find((m) => m.slug === 'lotus') || maps[0];
-		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
+		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' }); await sp.waitForSelector('.bd-steps');
+		expect(sp.url().startsWith(base + '?map=' + other.slug), 'the old Match Night address keeps its map');
 		await sp.locator('.bd-steps button').nth(2).click();
 		expect(await sp.locator('.bd-mk.is-on').innerText().then((t) => /^3/.test(t)) && /^Hill 3/.test(await sp.locator('.bd-now h3').innerText()), 'match night: picking a hill moves the marker and the title');
 		await sp.locator('.bd-mk').nth(4).click();
@@ -192,21 +195,21 @@ const server = http.createServer((req, res) => {
 		for (const k of other.modes) { await sp.click('[data-bd-mode="' + k + '"]'); expect(sp.url().includes('mode=' + k) && await sp.locator('.bd-mk').count() === (k === 'hp' ? other.hp.hills.length : k === 'snd' ? 2 : other.hj.spots.length), 'match night: ' + k + ' markers'); }
 		// Every marker of every map sits inside the frame.
 		for (const m of maps) for (const k of m.modes) {
-			await sp.goto(base + 'match/?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
+			await sp.goto(base + '?map=' + m.slug + '&mode=' + k, { waitUntil: 'load' });
 			const out = await sp.evaluate(() => { const f = document.querySelector('.bd-stage').getBoundingClientRect(); return [...document.querySelectorAll('.bd-mk,.bd-cs,.bd-dot')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom; }).length; });
 			expect(out === 0, 'match night: ' + out + ' markers outside the frame on ' + m.slug + ' ' + k);
 		}
 		await sp.evaluate((s) => localStorage.setItem('mw4hub:' + s + ':hp', JSON.stringify([{ t: 'route', r: 'ar', p: [[0.4, 0.4], [0.5, 0.5]] }])), other.slug);
-		await sp.goto(base + 'match/?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
-		expect(await sp.locator('.bd-plane polyline').count() === 1 && (await sp.locator('.bd-acts').innerText()).includes('Edit your plan'), 'match night draws the saved plan');
+		await sp.goto(base + '?map=' + other.slug + '&mode=hp', { waitUntil: 'networkidle' });
+		expect(await sp.locator('.bd-plane polyline').count() === 1 && (await sp.locator('.bd-acts').innerText()).includes('Edit plan'), 'match night draws the saved plan');
 		if (SHOTS) await sp.screenshot({ path: path.join(SHOTS, 'match.png'), fullPage: true });
 		await sp.goto(base, { waitUntil: 'networkidle' });
-		expect((await sp.locator('.bd-top h2').innerText()) === other.name, 'home opens on the map used last');
+		expect((await mapName()) === other.name, 'home opens on the map used last');
 		// A second device opens the squad link.
 		const sc2 = await browser.newContext();
 		const sp2 = await sc2.newPage();
-		await sp2.goto(base.replace(/\/$/, '') + link.replace(PREFIX, ''), { waitUntil: 'networkidle' });
-		expect(await sp2.locator('.sq-card').count() === 4 && await sp2.inputValue('[data-sq-n="3"]') === 'Delta', 'squad link carries the line-up to another device');
+		await sp2.goto(base.replace(/\/$/, '') + link.replace(PREFIX, ''), { waitUntil: 'networkidle' }); await sp2.waitForSelector('.bd-role');
+		expect((await sp2.locator('.bd-side').innerText()).includes('Delta'), 'squad link carries the line-up to another device');
 		await sc2.close(); await sc.close();
 	}
 	// Installed copy: pages already seen still open with no connection.
@@ -217,12 +220,12 @@ const server = http.createServer((req, res) => {
 		await op.goto(base, { waitUntil: 'networkidle' });
 		await op.evaluate(() => navigator.serviceWorker.ready);
 		await op.reload({ waitUntil: 'networkidle' });
-		await op.goto(base + 'match/', { waitUntil: 'networkidle' });
+		await op.goto(base + 'log/', { waitUntil: 'networkidle' });
 		await oc.setOffline(true);
 		const ok = await op.goto(base, { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
-		expect(ok && await op.locator('.chg').count() === 1, 'offline: the home page opens from the saved copy');
-		const ok2 = await op.goto(base + 'match/', { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
-		expect(ok2 && await op.locator('.bd-role').count() === 4, 'offline: match night opens from the saved copy');
+		expect(ok && await op.locator('.bd-role').count() === 4, 'offline: the home page opens from the saved copy');
+		const ok2 = await op.goto(base + 'log/', { waitUntil: 'load' }).then((r) => !!r && r.ok()).catch(() => false);
+		expect(ok2 && await op.locator('.lg-form').count() === 1, 'offline: the log opens from the saved copy');
 		await oc.close();
 	}
 	// If the weapon pictures cannot be loaded, the slots still show the names.
@@ -295,7 +298,7 @@ const server = http.createServer((req, res) => {
 		expect(await page.locator('.mw4-planner.is-ready').count() === 1, 'planner ready');
 		expect(await page.locator('[data-tab=roles], [data-pane=roles]').count() === 0, 'planner has no roles tab');
 		expect(await page.locator('.pl-tabs [data-tab]').count() === 2, 'planner tabs are Intel and Plan');
-		expect(await page.locator('.pl-title').innerText() === m.name, 'planner title');
+		expect(await page.locator('.pl-title select').evaluate((e) => e.selectedOptions[0].text) === m.name, 'planner title');
 		expect(await page.evaluate(() => { const i = document.getElementById('pl-img'); return !!i && i.naturalWidth > 0; }), 'map image loaded');
 		const btns = await page.$$eval('.pl-modes [data-mode]', (bs) => bs.map((b) => b.getAttribute('data-mode')));
 		expect(btns.join() === m.modes.join(), 'mode buttons ' + btns.join() + ' vs ' + m.modes.join());
@@ -304,7 +307,7 @@ const server = http.createServer((req, res) => {
 			const nSteps = mode === 'hp' ? m.hp.hills.length : 2;
 			expect(await page.locator('.pl-steps [data-step]').count() === nSteps + 1, mode + ' step bar has All + ' + nSteps + ' steps on ' + m.slug);
 			expect(await page.locator('.pl-svg .co').count() > 0, mode + ' callouts drawn on ' + m.slug);
-			expect((await page.locator('.pl-badge span').innerText()).toLowerCase() === NAMES[mode].toLowerCase(), 'badge for ' + mode);
+			expect((await page.locator('.pl-badge span').textContent()).toLowerCase() === NAMES[mode].toLowerCase(), 'badge for ' + mode);
 			expect(await page.locator('.mk-hill').count() === (mode === 'hp' ? m.hp.hills.length : 0), mode + ' hill markers');
 			expect(await page.locator('.mk-site').count() === (mode === 'snd' ? 2 : 0), mode + ' site markers');
 			expect(await page.locator('.mk-spawn').count() === (mode === 'hj' && m.hj ? m.hj.spawns.length : 0), mode + ' spawn markers');
@@ -340,12 +343,15 @@ const server = http.createServer((req, res) => {
 		ex3(await p3.locator('.pl-svg .is-ghost').count() === 4, 'starter shows four players on P1');
 		ex3(await p3.locator('.pl-svg .mk-sp[data-sp]').count() === 2, 'hold and break spawn zones on P1');
 		ex3(await p3.locator('.pl-svg .mk-hill.is-dim').count() === hpMap.hp.hills.length - 2, 'other hills dimmed');
+		await p3.click('[data-show]');
 		for (const k of ['starter', 'spawns', 'callouts']) await p3.locator('.pl-toggle:has([data-layer=' + k + '])').click();
 		ex3(await p3.locator('.pl-svg .is-ghost, .pl-svg .mk-sp, .pl-svg .co').count() === 0, 'starter, spawns and callouts switch off');
 		await open();
 		await p3.click('.pl-steps [data-step="1"]');
 		ex3(await p3.locator('.pl-svg .is-ghost, .pl-svg .mk-sp, .pl-svg .co').count() === 0, 'layer switches are remembered');
+		await p3.click('[data-show]');
 		for (const k of ['starter', 'spawns', 'callouts']) await p3.locator('.pl-toggle:has([data-layer=' + k + '])').click();
+		await p3.click('[data-show-close]');
 		const nCo = await p3.locator('.pl-svg .co').count();
 		await p3.click('.pl-tabs [data-tab=plan]');
 		await p3.click('[data-copy-starter]');
@@ -354,7 +360,7 @@ const server = http.createServer((req, res) => {
 		ex3(await p3.locator('.pl-svg .it-icon[data-idx]').count() === 0, 'P1 plan is hidden on P2');
 		await p3.click('.pl-steps [data-step=""]');
 		ex3(await p3.locator('.pl-svg .it-icon[data-idx]').count() === 4, 'All shows every step');
-		await p3.click('[data-edit-layers]');
+		await p3.click('[data-fold=callouts] summary'); await p3.click('[data-edit-layers]');
 		const b3 = await p3.locator('#pl-stage').boundingBox();
 		await p3.mouse.click(b3.x + b3.width * 0.5, b3.y + b3.height * 0.93);
 		await p3.fill('.pl-pop-co input', 'Test Callout');
@@ -375,6 +381,7 @@ const server = http.createServer((req, res) => {
 		await open();
 		const frame = () => p3.evaluate(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; }; return JSON.stringify([r('mw4-planner'), r('pl-stage'), r('pl-panel'), document.getElementById('mw4-planner').scrollTop, scrollY]); });
 		const frame0 = await frame();
+		await p3.click('[data-show]');
 		for (const k of await p3.$$eval('[data-layer]', (els) => els.map((e) => e.getAttribute('data-layer')))) {
 			const lab = p3.locator('.pl-toggle:has([data-layer=' + k + '])');
 			await lab.scrollIntoViewIfNeeded();
@@ -423,9 +430,12 @@ const server = http.createServer((req, res) => {
 	const mob = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 	const mp = await mob.newPage();
 	await mp.goto(base, { waitUntil: 'networkidle' });
-	if (await mp.locator('.tabbar a:visible').count() !== 4) problems.push('phone: bottom bar has four links');
-	await mp.click('.nav-toggle');
-	if (!(await mp.locator('#mobile-nav').isVisible())) problems.push('mobile nav does not open');
+	if (await mp.locator('.tabbar a:visible').count() !== 5) problems.push('phone: bottom bar has five links');
+	if (await mp.evaluate(() => { const a = document.querySelector('.bd-acts').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return a.bottom > t.top; })) problems.push('phone: a match does not fit on one screen');
+	await mp.locator('[data-bd-role=flex]').tap();
+	if (await mp.locator('.bd-det:visible').count() !== 1) problems.push('phone: tapping a player opens the details');
+	await mp.locator('[data-bd-role=ar]').tap();
+	if (await mp.locator('.bd-det:visible').count() !== 1 || await mp.locator('[data-bd-role=ar][aria-expanded=true]').count() !== 1) problems.push('phone: one player open at a time');
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-home.png') });
 	await mp.goto(base + 'maps/' + m0.slug + '/', { waitUntil: 'networkidle' });
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-planner.png') });
@@ -435,7 +445,8 @@ const server = http.createServer((req, res) => {
 	const l0 = await lab();
 	if (l0.hit || !l0.n || l0.det) problems.push('phone map labels zoomed out: ' + JSON.stringify(l0));
 	if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-lotus.png') });
-	for (let i = 0; i < 3; i++) { await mp.locator('[data-zoom=in]').tap(); await mp.waitForTimeout(450); }
+	for (let i = 0; i < 3; i++) { await mp.evaluate(() => document.querySelector('[data-zoom=in]').click()); await mp.waitForTimeout(450); }
+	if (await mp.locator('[data-zoom=in]').isVisible() || !(await mp.locator('[data-zoom=fit]').isVisible())) problems.push('phone planner: only the reset button shows once zoomed in');
 	const l1 = await lab();
 	if (l1.hit || !l1.det) problems.push('phone map labels zoomed in: ' + JSON.stringify(l1));
 	// Match log: add, bad input, delete and undo, reload, weakest map, share link.

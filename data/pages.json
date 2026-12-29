@@ -1,52 +1,51 @@
 {
  "maps": {
-  "title": "Interactive Maps",
-  "eyebrow": "Modern Warfare 4 · Map planner",
-  "lead": "Every Ranked Play map with its hardpoint rotation, Search & Destroy bomb sites and a planner for routes, strong points and enemy paths."
+  "title": "Maps",
+  "lead": "Every Ranked Play map with its hardpoint rotation, Search & Destroy bomb sites and a planner for routes, strong points and enemy paths.",
+  "tab": "Interactive Maps",
+  "quiet": true
  },
  "ranked-loadouts": {
-  "title": "Ranked Loadouts",
-  "eyebrow": "Modern Warfare 4 · Ranked & CMG",
-  "lead": "Which fixed class to pick in Ranked Preseason, by role and mode, plus custom classes for CMG checked against the rules."
+  "title": "Loadouts",
+  "lead": "Which fixed class to pick in Ranked Preseason, by role and mode, plus custom classes for CMG checked against the rules.",
+  "tab": "Ranked Loadouts",
+  "quiet": true
  },
  "warzone": {
-  "title": "Warzone",
-  "eyebrow": "Warzone · Meta",
-  "lead": "The Warzone meta from wzstats.gg and warzoneloadout.games, plus the newest 2026 maps."
+  "title": "Loadouts",
+  "lead": "The Warzone meta from wzstats.gg and warzoneloadout.games, plus the newest 2026 maps.",
+  "tab": "Warzone Loadouts",
+  "quiet": true
  },
  "roles": {
-  "title": "Team Roles",
-  "eyebrow": "Role guide · 4v4",
-  "lead": "Who does what on a 4v4 team: the four roles in depth, the jobs in Hardpoint, Search & Destroy and Hijack, and how to hand them out in your squad."
+  "title": "Roles",
+  "lead": "Who does what on a 4v4 team: the four roles in depth, the jobs in Hardpoint, Search & Destroy and Hijack, and how to hand them out in your squad.",
+  "tab": "Team Roles",
+  "quiet": true
  },
  "my-plans": {
-  "title": "My Plans",
-  "eyebrow": "Planner",
-  "lead": "Your saved game plans, kept on this device."
+  "title": "Maps",
+  "lead": "Your saved game plans, kept on this device.",
+  "tab": "My Plans",
+  "quiet": true
  },
  "credits": {
   "title": "Sources & Credits",
-  "eyebrow": "About",
   "lead": "Where our map, loadout and roster data comes from."
  },
  "bomb-sites": {
-  "title": "Bomb Sites",
-  "eyebrow": "Search & Destroy · Ranked maps",
-  "lead": "Where A, B and the bomb spawn sit on every Ranked Search & Destroy map, with a photo of each site."
- },
- "match": {
-  "title": "Match Night",
-  "eyebrow": "One screen before you queue",
-  "lead": "Pick the map and mode. See your plan, the callouts, who does what and the class each player should run."
- },
- "squad": {
-  "title": "Squad",
-  "eyebrow": "Your four players",
-  "lead": "Put your players against the four roles. Each one gets their class, their job in every mode and the plans that involve them."
+  "title": "Maps",
+  "lead": "Where A, B and the bomb spawn sit on every Ranked Search & Destroy map, with a photo of each site.",
+  "tab": "Bomb Sites",
+  "quiet": true
  },
  "log": {
   "title": "Match Log",
-  "eyebrow": "Know what to practice",
-  "lead": "Record each match in a few taps and see which maps and modes your team should work on."
+  "lead": "Record each match in a few taps and see which maps and modes your team should work on.",
+  "quiet": true
+ },
+ "updates": {
+  "title": "What changed",
+  "lead": "Refreshes and changes to the site, newest first."
  }
 }
